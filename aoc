@@ -140,6 +140,66 @@ cmd_run() {
     esac
 }
 
+# answer_from_run PART: run the day, print its output to stderr, print the PART-th result
+answer_from_run() {
+    local part="$1" out answer
+    if ! out="$(run_day)"; then
+        printf '%s\n' "$out" >&2
+        die "run failed; nothing submitted"
+    fi
+    printf '%s\n' "$out" >&2
+    answer="$(printf '%s\n' "$out" | grep '^Result = ' | sed -n "${part}p" | sed 's/^Result = //')"
+    [ -n "$answer" ] || die "no result for part $part in the output; nothing submitted"
+    printf '%s' "$answer"
+}
+
+# print_verdict RESPONSE: print one line for the Advent of Code response; exit status 0 = ok
+print_verdict() {
+    local text
+    text="$(printf '%s' "$1" | tr '\n' ' ' | sed -n 's:.*<article>\(.*\)</article>.*:\1:p' | sed 's/<[^>]*>//g')"
+    case "$text" in
+        *"That's the right answer"*)
+            echo "right answer" ;;
+        *"That's not the right answer"*)
+            case "$text" in
+                *"too high"*) echo "wrong answer (too high)" ;;
+                *"too low"*) echo "wrong answer (too low)" ;;
+                *) echo "wrong answer" ;;
+            esac
+            return 1 ;;
+        *"You gave an answer too recently"*)
+            echo "too recent: $(printf '%s' "$text" | grep -o 'You have [^.]* left to wait\.')"
+            return 1 ;;
+        *"Did you already complete it"*)
+            echo "already solved" ;;
+        *)
+            echo "unknown response:"
+            echo "$text"
+            return 1 ;;
+    esac
+}
+
+cmd_submit() {
+    local part="${ARGS[0]:-}" answer="${ARGS[1]:-}" reply response
+    [ ${#ARGS[@]} -le 2 ] || die "usage: ./aoc submit PART [ANSWER]"
+    [ "$part" = 1 ] || [ "$part" = 2 ] || die "part must be 1 or 2"
+    require_session
+    if [ -z "$answer" ]; then
+        answer="$(answer_from_run "$part")"
+    fi
+    printf 'Submit %s for %s day %s part %s? [y/N] ' "$answer" "$YEAR" "$DAY_NUM" "$part"
+    read -r reply || reply=""
+    echo
+    case "$reply" in
+        y|Y) ;;
+        *) echo "not submitted"; return 0 ;;
+    esac
+    response="$(curl --fail --silent --show-error -A "$(user_agent)" -b "session=$AOC_SESSION" \
+        --data-urlencode "level=$part" --data-urlencode "answer=$answer" \
+        "https://adventofcode.com/$YEAR/day/$DAY_NUM/answer")" || die "submit request failed"
+    print_verdict "$response"
+}
+
 main() {
     parse_args "$@"
     load_env
@@ -147,6 +207,7 @@ main() {
         new) cmd_new ;;
         input) cmd_input ;;
         run) cmd_run ;;
+        submit) cmd_submit ;;
         *) usage >&2; die "unknown command '$COMMAND'" ;;
     esac
 }

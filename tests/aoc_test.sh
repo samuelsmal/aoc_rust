@@ -152,6 +152,113 @@ test_new_downloads_input() {
     status_is 0 && has y2099/input/03.txt x
 }
 
+# ---------- Task 5: submit ----------
+
+FIX="$ROOT/tests/fixtures"
+yes_in() { echo "$1" > "$TMP/stdin"; STDIN_FILE="$TMP/stdin"; }
+
+# submit_with FIXTURE ANSWER_OR_EMPTY: answers y, posts with the given fixture as the response
+submit_with() {
+    make_day
+    export AOC_SESSION=testcookie FAKE_CURL_BODY="$(cat "$FIX/$1")"
+    yes_in y
+    run submit -y 2099 -d 1 1 42
+}
+
+test_submit_right() {
+    submit_with right.html
+    status_is 0 && has "$OUT" "right answer" &&
+    has "$FAKE_CURL_LOG" "level=1" && has "$FAKE_CURL_LOG" "answer=42" &&
+    has "$FAKE_CURL_LOG" "https://adventofcode.com/2099/day/1/answer" &&
+    has "$FAKE_CURL_LOG" "session=testcookie"
+}
+
+test_submit_wrong_low() {
+    submit_with wrong_low.html
+    status_is 1 && has "$OUT" "wrong answer (too low)"
+}
+
+test_submit_too_recent() {
+    submit_with too_recent.html
+    status_is 1 && has "$OUT" "too recent: You have 41s left to wait."
+}
+
+test_submit_already() {
+    submit_with already.html
+    status_is 0 && has "$OUT" "already solved"
+}
+
+test_submit_unknown() {
+    submit_with unknown.html
+    status_is 1 && has "$OUT" "unknown response" && has "$OUT" "Something new happened."
+}
+
+test_submit_declined() {
+    make_day
+    export AOC_SESSION=testcookie
+    yes_in n
+    run submit -y 2099 -d 1 1 42
+    status_is 0 && has "$OUT" "not submitted" && curl_not_called
+}
+
+test_submit_no_reply_is_no() {
+    make_day
+    export AOC_SESSION=testcookie
+    run submit -y 2099 -d 1 1 42
+    status_is 0 && has "$OUT" "not submitted" && curl_not_called
+}
+
+test_submit_bad_part() {
+    make_day
+    export AOC_SESSION=testcookie
+    yes_in y
+    run submit -y 2099 -d 1 3 42
+    status_is 1 && has "$ERR" "part must be 1 or 2" && curl_not_called
+}
+
+# day file whose part 1 prints 7 and part 2 prints 8
+write_fixed_day() {
+    cat > y2099/src/bin/01.rs <<'RS'
+fn main() {
+    y2099::start_day("01");
+    println!("=== Part 1 ===");
+    println!("Result = 7");
+    println!("\n=== Part 2 ===");
+    println!("Result = 8");
+}
+RS
+    echo x > y2099/input/01.txt
+}
+
+test_submit_from_run() {
+    make_day
+    write_fixed_day
+    export AOC_SESSION=testcookie FAKE_CURL_BODY="$(cat "$FIX/right.html")"
+    yes_in y
+    run submit -y 2099 -d 1 2
+    status_is 0 && has "$OUT" "Submit 8 for 2099 day 1 part 2?" && has "$FAKE_CURL_LOG" "answer=8"
+}
+
+test_submit_run_panics() {
+    make_day
+    printf 'fn main() { panic!("sample assert"); }\n' > y2099/src/bin/01.rs
+    echo x > y2099/input/01.txt
+    export AOC_SESSION=testcookie
+    yes_in y
+    run submit -y 2099 -d 1 1
+    status_is 1 && has "$ERR" "run failed" && curl_not_called
+}
+
+test_submit_no_result_line() {
+    make_day
+    printf 'fn main() { println!("Result = 5"); }\n' > y2099/src/bin/01.rs
+    echo x > y2099/input/01.txt
+    export AOC_SESSION=testcookie
+    yes_in y
+    run submit -y 2099 -d 1 2
+    status_is 1 && has "$ERR" "no result for part 2" && curl_not_called
+}
+
 # ---------- runner ----------
 
 for t in $(declare -F | awk '{print $3}' | grep '^test_' | grep -- "${1:-}"); do
