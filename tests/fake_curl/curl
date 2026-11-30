@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Fake curl for tests: logs its arguments, prints $FAKE_CURL_BODY, exits $FAKE_CURL_EXIT.
+printf '%s\n' "$*" >> "${FAKE_CURL_LOG:?}"
+out=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -o) out="$2"; shift ;;
+    esac
+    shift
+done
+if [ -n "$out" ]; then
+    printf '%s' "${FAKE_CURL_BODY:-}" > "$out"
+else
+    printf '%s' "${FAKE_CURL_BODY:-}"
+fi
+exit "${FAKE_CURL_EXIT:-0}"

@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Advent of Code helper. Run `./aoc -h` for help.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+
+usage() {
+    cat <<'EOF'
+usage: ./aoc COMMAND [-y YEAR] [-d DAY] [ARGS]
+
+Commands:
+  new                   Make the day file from template.rs and download the input.
+  input                 Download the input (skipped if the file exists).
+  run [--debug]         Run the day (release build; debug build with --debug).
+  submit PART [ANSWER]  Submit an answer. Without ANSWER, run the day and use
+                        the "Result = " line of that part.
+
+Options (any position):
+  -y YEAR   Default: the current year.
+  -d DAY    Default: the current day. Must be 1-25.
+
+Configuration (.env): AOC_SESSION (required for input and submit),
+AOC_USER_AGENT (optional).
+EOF
+}
+
+die() {
+    echo "aoc: $*" >&2
+    exit 1
+}
+
+# parse_args "$@": sets COMMAND, YEAR, DAY (two digits), DAY_NUM, ARGS
+parse_args() {
+    local today="${AOC_TODAY:-$(date +%Y-%m-%d)}"
+    YEAR="${today%%-*}"
+    DAY="${today##*-}"
+    COMMAND=""
+    ARGS=()
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -h|--help) usage; exit 0 ;;
+            -y) [ $# -ge 2 ] || die "-y needs a value"; YEAR="$2"; shift ;;
+            -d) [ $# -ge 2 ] || die "-d needs a value"; DAY="$2"; shift ;;
+            *)
+                if [ -z "$COMMAND" ]; then COMMAND="$1"; else ARGS+=("$1"); fi
+                ;;
+        esac
+        shift
+    done
+    [ -n "$COMMAND" ] || { usage >&2; exit 1; }
+    [[ "$YEAR" =~ ^[0-9]{4}$ ]] || die "year '$YEAR' is not a four-digit year"
+    [[ "$DAY" =~ ^[0-9]{1,2}$ ]] || die "day '$DAY' is not a number"
+    DAY_NUM=$((10#$DAY))
+    if [ "$DAY_NUM" -lt 1 ] || [ "$DAY_NUM" -gt 25 ]; then
+        die "day $DAY_NUM is not in 1-25; use -d DAY"
+    fi
+    DAY="$(printf '%02d' "$DAY_NUM")"
+    CRATE="y$YEAR"
+    DAY_FILE="$CRATE/src/bin/$DAY.rs"
+    INPUT_FILE="$CRATE/input/$DAY.txt"
+}
+
+# ensure_year: make the year crate from the y2025 shape if it does not exist
+ensure_year() {
+    [ -d "$CRATE" ] && return 0
+    mkdir -p "$CRATE/src/bin" "$CRATE/input"
+    sed "s/^name = \"y2025\"/name = \"$CRATE\"/" y2025/Cargo.toml > "$CRATE/Cargo.toml"
+    sed "s/Advent of Code 2025/Advent of Code $YEAR/" y2025/src/lib.rs > "$CRATE/src/lib.rs"
+    echo "created crate $CRATE"
+}
+
+download_input() {
+    echo "TODO: download $INPUT_FILE"
+}
+
+cmd_new() {
+    [ ${#ARGS[@]} -eq 0 ] || die "new takes no arguments"
+    [ -e "$DAY_FILE" ] && die "$DAY_FILE exists; not overwritten"
+    ensure_year
+    sed -e "s/YEAR_PLACEHOLDER/$YEAR/" -e "s/DAY_PLACEHOLDER/$DAY/" template.rs > "$DAY_FILE"
+    echo "created $DAY_FILE"
+    download_input
+}
+
+# run_day [--debug]
+run_day() {
+    local profile=(--release)
+    if [ "${1:-}" = "--debug" ]; then profile=(); fi
+    [ -f "$DAY_FILE" ] || die "missing $DAY_FILE: run ./aoc new"
+    [ -f "$INPUT_FILE" ] || die "missing input $INPUT_FILE: run ./aoc input"
+    cargo run --quiet ${profile[@]+"${profile[@]}"} -p "$CRATE" --bin "$DAY"
+}
+
+cmd_run() {
+    case "${ARGS[*]:-}" in
+        "") run_day ;;
+        --debug) run_day --debug ;;
+        *) die "run takes only --debug" ;;
+    esac
+}
+
+main() {
+    parse_args "$@"
+    case "$COMMAND" in
+        new) cmd_new ;;
+        run) cmd_run ;;
+        *) usage >&2; die "unknown command '$COMMAND'" ;;
+    esac
+}
+
+main "$@"
