@@ -5,15 +5,15 @@ edition = "2024"
 
 [dependencies]
 aoc_common = { path = "../common" }
-anyhow = "1.0.100"
-code-timing-macros = { version = "0.0.6", features = ["release"] }
-const_format = "0.2.35"
-rayon = "1.11.0"
+anyhow = "1.0.105"
+code-timing-macros = { version = "0.1.0", features = ["release"] }
+const_format = "0.2.37"
+rayon = "1.12.0"
 
 # Additional recommended dependencies
-itertools = "0.14.0"
-regex = "1.12.2"
-log = "0.4.29"
+itertools = "0.15.0"
+regex = "1.13.2"
+log = "0.4.35"
 
 [lints.rust]
 # time_snippet! checks cfg(feature = "tracing") in the calling crate
