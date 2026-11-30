@@ -1,0 +1,4 @@
+/target
+.env
+y*/input/*.txt
+.idea
