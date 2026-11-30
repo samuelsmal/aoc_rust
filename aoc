@@ -70,8 +70,48 @@ ensure_year() {
     echo "created crate $CRATE"
 }
 
+# load_env: read KEY=VALUE lines from .env; values already in the environment win
+load_env() {
+    local file="${AOC_ENV_FILE:-$ROOT/.env}" key value
+    [ -f "$file" ] || return 0
+    while IFS='=' read -r key value || [ -n "$key" ]; do
+        case "$key" in ""|\#*) continue ;; esac
+        [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+        value="${value%\"}"; value="${value#\"}"
+        value="${value%\'}"; value="${value#\'}"
+        if [ -z "${!key+x}" ]; then printf -v "$key" '%s' "$value"; fi
+    done < "$file"
+    return 0
+}
+
+require_session() {
+    [ -n "${AOC_SESSION:-}" ] || die "AOC_SESSION is missing in .env (the 'session' cookie of adventofcode.com)"
+}
+
+user_agent() {
+    printf '%s' "${AOC_USER_AGENT:-aoc_rust bash script}"
+}
+
 download_input() {
-    echo "TODO: download $INPUT_FILE"
+    if [ -f "$INPUT_FILE" ]; then
+        echo "input exists: $INPUT_FILE"
+        return 0
+    fi
+    require_session
+    mkdir -p "$CRATE/input"
+    local tmp="$INPUT_FILE.part"
+    if ! curl --fail --silent --show-error -A "$(user_agent)" -b "session=$AOC_SESSION" \
+            -o "$tmp" "https://adventofcode.com/$YEAR/day/$DAY_NUM/input"; then
+        rm -f "$tmp"
+        die "download failed for $YEAR day $DAY_NUM (puzzle not open yet, or session expired?)"
+    fi
+    mv "$tmp" "$INPUT_FILE"
+    echo "downloaded $INPUT_FILE"
+}
+
+cmd_input() {
+    [ ${#ARGS[@]} -eq 0 ] || die "input takes no arguments"
+    download_input
 }
 
 cmd_new() {
@@ -102,8 +142,10 @@ cmd_run() {
 
 main() {
     parse_args "$@"
+    load_env
     case "$COMMAND" in
         new) cmd_new ;;
+        input) cmd_input ;;
         run) cmd_run ;;
         *) usage >&2; die "unknown command '$COMMAND'" ;;
     esac

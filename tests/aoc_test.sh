@@ -95,6 +95,63 @@ test_usage() {
     status_is 1 && has "$ERR" "usage"
 }
 
+# ---------- Task 4: input ----------
+
+make_day() { "$ROOT/aoc" new -y 2099 -d 1 > /dev/null 2>&1; rm -f y2099/input/01.txt; : > "$FAKE_CURL_LOG"; }
+
+test_input_downloads() {
+    make_day
+    export AOC_SESSION=testcookie FAKE_CURL_BODY=$'1\n2\n'
+    run input -y 2099 -d 1
+    status_is 0 &&
+    [ "$(cat y2099/input/01.txt)" = $'1\n2' ] || fail "wrong input: $(cat y2099/input/01.txt 2>&1)"
+    has "$FAKE_CURL_LOG" "https://adventofcode.com/2099/day/1/input" &&
+    has "$FAKE_CURL_LOG" "session=testcookie" &&
+    has "$FAKE_CURL_LOG" "aoc_rust bash script"
+}
+
+test_input_custom_user_agent() {
+    make_day
+    export AOC_SESSION=testcookie AOC_USER_AGENT="me-agent" FAKE_CURL_BODY=x
+    run input -y 2099 -d 1
+    has "$FAKE_CURL_LOG" "me-agent"
+}
+
+test_input_failure_leaves_no_file() {
+    make_day
+    export AOC_SESSION=testcookie FAKE_CURL_EXIT=22 FAKE_CURL_BODY="Please log in"
+    run input -y 2099 -d 1
+    status_is 1 && has "$ERR" "download failed" &&
+    [ ! -e y2099/input/01.txt ] || fail "input file exists: $(cat y2099/input/01.txt)"
+}
+
+test_input_existing_not_downloaded() {
+    make_day
+    export AOC_SESSION=testcookie
+    echo old > y2099/input/01.txt
+    run input -y 2099 -d 1
+    status_is 0 && curl_not_called && has y2099/input/01.txt old
+}
+
+test_input_missing_session() {
+    make_day
+    run input -y 2099 -d 1
+    status_is 1 && has "$ERR" "AOC_SESSION is missing" && curl_not_called
+}
+
+test_input_env_file() {
+    make_day
+    printf 'AOC_SESSION=fromfile\n' > "$TMP/env"
+    AOC_ENV_FILE="$TMP/env" FAKE_CURL_BODY=x run input -y 2099 -d 1
+    has "$FAKE_CURL_LOG" "session=fromfile"
+}
+
+test_new_downloads_input() {
+    export AOC_SESSION=testcookie FAKE_CURL_BODY=x
+    run new -y 2099 -d 3
+    status_is 0 && has y2099/input/03.txt x
+}
+
 # ---------- runner ----------
 
 for t in $(declare -F | awk '{print $3}' | grep '^test_' | grep -- "${1:-}"); do
