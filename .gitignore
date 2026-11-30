@@ -1,4 +1,22 @@
 /target
 .env
 y*/input/*.txt
+y*/input/*.part
 .idea
+
+# Coding agent tools: plans, specs, settings, instructions
+docs/superpowers/
+.superpowers/
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.gemini/
+.cursor/
+.cursorrules
+.codex/
+.aider*
+.continue/
+.windsurf/
+.github/copilot-instructions.md

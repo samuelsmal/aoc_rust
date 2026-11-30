@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Fake curl for tests: logs its arguments, prints $FAKE_CURL_BODY, exits $FAKE_CURL_EXIT.
+# Fake curl for tests: logs its arguments (and a config read with `-K -`, as "config: " lines),
+# prints $FAKE_CURL_BODY, exits $FAKE_CURL_EXIT.
 printf '%s\n' "$*" >> "${FAKE_CURL_LOG:?}"
 out=""
 while [ $# -gt 0 ]; do
     case "$1" in
         -o) out="$2"; shift ;;
+        -K) [ "$2" = "-" ] && sed 's/^/config: /' >> "$FAKE_CURL_LOG"; shift ;;
     esac
     shift
 done

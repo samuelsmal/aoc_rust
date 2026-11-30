@@ -269,6 +269,73 @@ test_submit_no_result_line() {
     status_is 1 && has "$ERR" "no result for part 2" && curl_not_called
 }
 
+# ---------- Small fixes after review ----------
+
+test_default_day_uses_us_eastern() {
+    unset AOC_TODAY
+    PATH="$ROOT/tests/fake_date:$PATH" FAKE_DATE_NY=2026-12-01 FAKE_DATE_LOCAL=2026-12-02 \
+        run new -y 2099
+    [ -f y2099/src/bin/01.rs ] && [ ! -e y2099/src/bin/02.rs ] ||
+        fail "expected 01.rs only; stderr: $(cat "$ERR")"
+}
+
+test_new_download_failure_hints_input() {
+    export AOC_SESSION=testcookie FAKE_CURL_EXIT=22
+    run new -y 2099 -d 1
+    status_is 1 && has "$ERR" "./aoc input"
+}
+
+# cookie_only_in_config: the cookie must not be a curl argument (visible in ps)
+cookie_only_in_config() {
+    has "$FAKE_CURL_LOG" 'config: cookie = "session=testcookie"' || return 1
+    ! grep -v '^config: ' "$FAKE_CURL_LOG" | grep -q testcookie || fail "cookie in arguments: $(cat "$FAKE_CURL_LOG")"
+}
+
+test_input_cookie_not_in_arguments() {
+    make_day
+    export AOC_SESSION=testcookie FAKE_CURL_BODY=x
+    run input -y 2099 -d 1
+    status_is 0 && cookie_only_in_config
+}
+
+test_submit_cookie_not_in_arguments() {
+    submit_with right.html
+    status_is 0 && cookie_only_in_config
+}
+
+test_env_file_formats() {
+    make_day
+    printf 'export AOC_SESSION="testcookie" # my cookie\r\n# comment\r\n' > "$TMP/env"
+    AOC_ENV_FILE="$TMP/env" FAKE_CURL_BODY=x run input -y 2099 -d 1
+    status_is 0 && cookie_only_in_config
+}
+
+test_env_file_plain_value_with_comment() {
+    make_day
+    printf 'AOC_SESSION=testcookie   # my cookie\n' > "$TMP/env"
+    AOC_ENV_FILE="$TMP/env" FAKE_CURL_BODY=x run input -y 2099 -d 1
+    status_is 0 && cookie_only_in_config
+}
+
+test_part_file_ignored_by_git() {
+    git check-ignore -q y2099/input/01.txt.part || fail "01.txt.part not ignored"
+}
+
+test_template_builds_without_warnings() {
+    run new -y 2099 -d 1
+    echo x > y2099/input/01.txt
+    run run -y 2099 -d 1
+    status_is 0 && hasnt "$ERR" "warning"
+}
+
+test_agent_files_ignored_by_git() {
+    local f
+    for f in docs/superpowers/plans/x.md docs/superpowers/specs/x.md .superpowers/x .claude/x \
+             CLAUDE.md AGENTS.md .cursor/x .codex/x .aider.conf.yml .gemini/x GEMINI.md; do
+        git check-ignore -q "$f" || fail "$f not ignored" || return 1
+    done
+}
+
 # ---------- runner ----------
 
 for t in $(declare -F | awk '{print $3}' | grep '^test_' | grep -- "${1:-}"); do

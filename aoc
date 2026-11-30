@@ -32,7 +32,8 @@ die() {
 
 # parse_args "$@": sets COMMAND, YEAR, DAY (two digits), DAY_NUM, ARGS
 parse_args() {
-    local today="${AOC_TODAY:-$(date +%Y-%m-%d)}"
+    # Puzzles open at midnight US Eastern time, so "today" is the date there.
+    local today="${AOC_TODAY:-$(TZ=America/New_York date +%Y-%m-%d)}"
     YEAR="${today%%-*}"
     DAY="${today##*-}"
     COMMAND=""
@@ -70,15 +71,24 @@ ensure_year() {
     echo "created crate $CRATE"
 }
 
-# load_env: read KEY=VALUE lines from .env; values already in the environment win
+# load_env: read KEY=VALUE lines from .env; values already in the environment win.
+# Accepts CRLF line ends, an `export ` prefix, quoted values and ` # comments`.
 load_env() {
-    local file="${AOC_ENV_FILE:-$ROOT/.env}" key value
+    local file="${AOC_ENV_FILE:-$ROOT/.env}" line key value
     [ -f "$file" ] || return 0
-    while IFS='=' read -r key value || [ -n "$key" ]; do
-        case "$key" in ""|\#*) continue ;; esac
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line#export }"
+        case "$line" in ""|\#*) continue ;; esac
+        key="${line%%=*}"
+        value="${line#*=}"
         [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
-        value="${value%\"}"; value="${value#\"}"
-        value="${value%\'}"; value="${value#\'}"
+        case "$value" in
+            \"*) value="${value#\"}"; value="${value%%\"*}" ;;
+            \'*) value="${value#\'}"; value="${value%%\'*}" ;;
+            *) value="${value%%[[:space:]]#*}"; value="${value%"${value##*[![:space:]]}"}" ;;
+        esac
         if [ -z "${!key+x}" ]; then printf -v "$key" '%s' "$value"; fi
     done < "$file"
     return 0
@@ -92,6 +102,13 @@ user_agent() {
     printf '%s' "${AOC_USER_AGENT:-aoc_rust bash script}"
 }
 
+# aoc_curl ARGS...: curl with the session cookie and User-Agent. The cookie goes in
+# through a config on stdin, so it is not visible in the process list.
+aoc_curl() {
+    printf 'cookie = "session=%s"\n' "$AOC_SESSION" |
+        curl -K - --fail --silent --show-error -A "$(user_agent)" "$@"
+}
+
 download_input() {
     if [ -f "$INPUT_FILE" ]; then
         echo "input exists: $INPUT_FILE"
@@ -99,13 +116,14 @@ download_input() {
     fi
     require_session
     ensure_year
-    local tmp="$INPUT_FILE.part"
-    if ! curl --fail --silent --show-error -A "$(user_agent)" -b "session=$AOC_SESSION" \
-            -o "$tmp" "https://adventofcode.com/$YEAR/day/$DAY_NUM/input"; then
-        rm -f "$tmp"
-        die "download failed for $YEAR day $DAY_NUM (puzzle not open yet, or session expired?)"
+    PART_FILE="$INPUT_FILE.part"
+    trap 'rm -f "$PART_FILE"; exit 130' INT TERM
+    if ! aoc_curl -o "$PART_FILE" "https://adventofcode.com/$YEAR/day/$DAY_NUM/input"; then
+        rm -f "$PART_FILE"
+        die "download failed for $YEAR day $DAY_NUM (puzzle not open yet, or session expired?); run ./aoc input to retry"
     fi
-    mv "$tmp" "$INPUT_FILE"
+    mv "$PART_FILE" "$INPUT_FILE"
+    trap - INT TERM
     echo "downloaded $INPUT_FILE"
 }
 
@@ -194,8 +212,7 @@ cmd_submit() {
         y|Y) ;;
         *) echo "not submitted"; return 0 ;;
     esac
-    response="$(curl --fail --silent --show-error -A "$(user_agent)" -b "session=$AOC_SESSION" \
-        --data-urlencode "level=$part" --data-urlencode "answer=$answer" \
+    response="$(aoc_curl --data-urlencode "level=$part" --data-urlencode "answer=$answer" \
         "https://adventofcode.com/$YEAR/day/$DAY_NUM/answer")" || die "submit request failed"
     print_verdict "$response"
 }

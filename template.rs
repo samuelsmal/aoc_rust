@@ -2,6 +2,7 @@ use yYEAR_PLACEHOLDER::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
+#[allow(unused_imports)]
 use itertools::Itertools;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
