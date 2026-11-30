@@ -103,8 +103,8 @@ test_input_downloads() {
     make_day
     export AOC_SESSION=testcookie FAKE_CURL_BODY=$'1\n2\n'
     run input -y 2099 -d 1
-    status_is 0 &&
-    [ "$(cat y2099/input/01.txt)" = $'1\n2' ] || fail "wrong input: $(cat y2099/input/01.txt 2>&1)"
+    status_is 0 || return 1
+    [ "$(cat y2099/input/01.txt)" = $'1\n2' ] || fail "wrong input: $(cat y2099/input/01.txt 2>&1)" || return 1
     has "$FAKE_CURL_LOG" "https://adventofcode.com/2099/day/1/input" &&
     has "$FAKE_CURL_LOG" "session=testcookie" &&
     has "$FAKE_CURL_LOG" "aoc_rust bash script"
@@ -144,6 +144,16 @@ test_input_env_file() {
     printf 'AOC_SESSION=fromfile\n' > "$TMP/env"
     AOC_ENV_FILE="$TMP/env" FAKE_CURL_BODY=x run input -y 2099 -d 1
     has "$FAKE_CURL_LOG" "session=fromfile"
+}
+
+test_input_before_new_in_new_year() {
+    export AOC_SESSION=testcookie FAKE_CURL_BODY=x
+    run input -y 2099 -d 1
+    status_is 0 || return 1
+    cargo metadata --format-version 1 > /dev/null 2> "$TMP/meta.err" ||
+        fail "workspace broken: $(head -c 300 "$TMP/meta.err")" || return 1
+    run new -y 2099 -d 1
+    status_is 0 && [ -f y2099/src/bin/01.rs ] || fail "01.rs missing"
 }
 
 test_new_downloads_input() {

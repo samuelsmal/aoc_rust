@@ -63,7 +63,7 @@ parse_args() {
 
 # ensure_year: make the year crate from the y2025 shape if it does not exist
 ensure_year() {
-    [ -d "$CRATE" ] && return 0
+    [ -f "$CRATE/Cargo.toml" ] && return 0
     mkdir -p "$CRATE/src/bin" "$CRATE/input"
     sed "s/^name = \"y2025\"/name = \"$CRATE\"/" y2025/Cargo.toml > "$CRATE/Cargo.toml"
     sed "s/Advent of Code 2025/Advent of Code $YEAR/" y2025/src/lib.rs > "$CRATE/src/lib.rs"
@@ -98,7 +98,7 @@ download_input() {
         return 0
     fi
     require_session
-    mkdir -p "$CRATE/input"
+    ensure_year
     local tmp="$INPUT_FILE.part"
     if ! curl --fail --silent --show-error -A "$(user_agent)" -b "session=$AOC_SESSION" \
             -o "$tmp" "https://adventofcode.com/$YEAR/day/$DAY_NUM/input"; then
