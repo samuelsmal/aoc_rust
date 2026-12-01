@@ -259,6 +259,39 @@ test_submit_run_panics() {
     status_is 1 && has "$ERR" "run failed" && curl_not_called
 }
 
+# day file whose part 1 prints 7 and whose part 2 then panics
+write_part2_panics_day() {
+    cat > y2099/src/bin/01.rs <<'RS'
+fn main() {
+    y2099::start_day("01");
+    println!("=== Part 1 ===");
+    println!("Result = 7");
+    println!("\n=== Part 2 ===");
+    panic!("part 2 example check");
+}
+RS
+    echo x > y2099/input/01.txt
+}
+
+test_submit_part1_when_part2_fails() {
+    make_day
+    write_part2_panics_day
+    export AOC_SESSION=testcookie FAKE_CURL_BODY="$(cat "$FIX/right.html")"
+    yes_in y
+    run submit -y 2099 -d 1 1
+    status_is 0 && has "$OUT" "Submit 7 for 2099 day 1 part 1?" && has "$FAKE_CURL_LOG" "answer=7" &&
+        has "$ERR" "run failed after part 1"
+}
+
+test_submit_part2_when_part2_fails() {
+    make_day
+    write_part2_panics_day
+    export AOC_SESSION=testcookie
+    yes_in y
+    run submit -y 2099 -d 1 2
+    status_is 1 && has "$ERR" "run failed" && curl_not_called
+}
+
 test_submit_no_result_line() {
     make_day
     printf 'fn main() { println!("Result = 5"); }\n' > y2099/src/bin/01.rs

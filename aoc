@@ -262,15 +262,18 @@ cmd_run() {
     esac
 }
 
-# answer_from_run PART: run the day, print its output to stderr, print the PART-th result
+# answer_from_run PART: run the day, print its output to stderr, print the PART-th result.
+# If the run fails after it printed that result (for example in the next part), the result
+# is still used: a part prints its result only after its own checks passed.
 answer_from_run() {
-    local part="$1" out answer
-    if ! out="$(run_day)"; then
-        printf '%s\n' "$out" >&2
-        die "run failed; nothing submitted"
-    fi
+    local part="$1" out answer failed=""
+    out="$(run_day)" || failed=1
     printf '%s\n' "$out" >&2
     answer="$(printf '%s\n' "$out" | grep '^Result = ' | sed -n "${part}p" | sed 's/^Result = //')"
+    if [ -n "$failed" ]; then
+        [ -n "$answer" ] || die "run failed; nothing submitted"
+        echo "aoc: run failed after part $part; using its result" >&2
+    fi
     [ -n "$answer" ] || die "no result for part $part in the output; nothing submitted"
     printf '%s' "$answer"
 }
