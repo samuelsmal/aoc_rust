@@ -67,13 +67,21 @@ fn main() -> Result<()> {
     println!("\n=== Part 2 ===");
 
     fn part2<R: BufRead>(reader: R) -> Result<usize> {
-        Ok(reader
+        let counts = reader
             .lines()
-            .count())
+            .map(|l| Ok(l?.trim().parse::<usize>()?))
+            .collect::<Result<Counter<_>>>()?;
+        // Same issue as above with ties.
+        Ok(counts
+            .most_common_ordered()
+            .into_iter()
+            .rev()
+            .take(3)
+            .map(|(value, _count)| value)
+            .product())
     }
 
-    // TODO: Set the expected answer for the test input
-    assert_eq!(0, part2(BufReader::new(TEST.as_bytes()))?);
+    assert_eq!(193050, part2(BufReader::new(TEST.as_bytes()))?);
 
     let input_file = BufReader::new(File::open(INPUT_FILE)?);
     let result = time_snippet!(part2(input_file)?);
