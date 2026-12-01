@@ -179,10 +179,15 @@ PERL
 }
 
 # download_example: download the puzzle page and write the example and answer files that
-# do not exist yet. Returns 1 if the download fails.
+# do not exist yet. Returns 1 if the session is missing, the download fails or a file
+# cannot be written.
 download_example() {
-    require_session
+    if [ -z "${AOC_SESSION:-}" ]; then
+        echo "aoc: AOC_SESSION is missing in .env; no example downloaded" >&2
+        return 1
+    fi
     ensure_year
+    mkdir -p "$CRATE/input"
     local tmp pair src target found=""
     tmp="$(mktemp -d)"
     trap "rm -rf '$tmp'; exit 130" INT TERM
@@ -202,7 +207,12 @@ download_example() {
             echo "kept ${target##*/}"
             continue
         fi
-        cp "$src" "$target"
+        if ! cp "$src" "$target"; then
+            rm -rf "$tmp"
+            trap - INT TERM
+            echo "aoc: cannot write $target" >&2
+            return 1
+        fi
         case "$pair" in
             example*) echo "wrote ${target##*/} ($(wc -l < "$target" | tr -d ' ') lines)" ;;
             *) echo "wrote ${target##*/}: $(cat "$target")" ;;
@@ -216,6 +226,7 @@ download_example() {
 
 cmd_example() {
     [ ${#ARGS[@]} -eq 0 ] || die "example takes no arguments"
+    require_session
     download_example || die "run ./aoc example to retry"
 }
 

@@ -408,6 +408,21 @@ test_example_cookie_not_in_arguments() {
     status_is 0 && cookie_only_in_config
 }
 
+test_new_without_session_but_with_input_succeeds() {
+    page page_one_part.html; run new -y 2099 -d 1
+    rm y2099/src/bin/01.rs
+    unset AOC_SESSION
+    run new -y 2099 -d 1
+    status_is 0 && has "$ERR" "./aoc example" && [ -f y2099/src/bin/01.rs ]
+}
+
+test_example_creates_missing_input_dir() {
+    make_day; rm -rf y2099/input
+    page page_one_part.html; run example -y 2099 -d 1
+    status_is 0 && [ "$(cat y2099/input/01.answer1.txt 2>&1)" = 12 ] ||
+        fail "answer1 missing; out: $(cat "$OUT"); err: $(cat "$ERR")"
+}
+
 test_example_end_to_end() {
     page page_one_part.html; run new -y 2099 -d 1
     run run -y 2099 -d 1    # the template counts 2 example lines, the answer file says 12
