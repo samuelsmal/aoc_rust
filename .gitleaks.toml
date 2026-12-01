@@ -1,12 +1,20 @@
-# gitleaks config: the default rules plus the Advent of Code session cookie.
+# gitleaks config: the default rules plus two rules for the Advent of Code session cookie.
 [extend]
 useDefault = true
 
+# A long hex value after a name that contains "session" or "cookie", for example
+# AOC_SESSION=53616c74..., cookie = "session=53616c74...", let session_cookie = "53616c74...",
+# or const AOC_SESSION: &str = "53616c74...".
 [[rules]]
 id = "advent-of-code-session"
-description = "Advent of Code session cookie (AOC_SESSION in .env, or session=... in a cookie)"
-# The cookie is a long hex string after "session", for example AOC_SESSION=53616c74... or
-# cookie = "session=53616c74...".
-regex = '''(?i)session["']?\s*[=:]\s*["']?([0-9a-f]{64,})'''
+description = "Advent of Code session cookie after a session or cookie name"
+regex = '''(?i)(?:session|cookie)[\w"']*\s*(?::\s*&(?:'static\s+)?str\s*)?[=:]\s*["']?([0-9a-f]{64,})'''
 secretGroup = 1
-keywords = ["session"]
+keywords = ["session", "cookie"]
+
+# The cookie alone: exactly 128 hex characters, wherever it is. Cargo.lock checksums have 64.
+[[rules]]
+id = "advent-of-code-session-value"
+description = "Advent of Code session cookie value (128 hex characters)"
+regex = '''\b([0-9a-f]{128})\b'''
+secretGroup = 1
