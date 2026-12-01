@@ -101,8 +101,8 @@ where
             (0, 1),
             (1, 1),
         ]
-            .into_iter()
-            .map(move |(xd, yd)| self.get(x + xd, y + yd))
+        .into_iter()
+        .map(move |(xd, yd)| self.get(x + xd, y + yd))
     }
 
     pub fn ortho_neighbors(&self, x: isize, y: isize) -> impl Iterator<Item = Option<T>> {

@@ -1,9 +1,9 @@
 use anyhow::*;
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
 use itertools::Itertools;
+use std::fs::File;
+use std::io::{BufRead, BufReader};
 use y2025::*;
 
 const DAY: &str = "02";
@@ -15,7 +15,6 @@ const TEST: &str = "\
 824824821-824824827,2121212118-2121212124
 ";
 
-
 fn main() -> Result<()> {
     start_day(DAY);
 
@@ -26,13 +25,19 @@ fn main() -> Result<()> {
         Ok(reader
             .lines()
             .map(|line| line.unwrap().trim().to_string())
-            .flat_map(|line| line.split(",").map(|s| s.trim().to_string()).collect::<Vec<_>>())
+            .flat_map(|line| {
+                line.split(",")
+                    .map(|s| s.trim().to_string())
+                    .collect::<Vec<_>>()
+            })
             .filter(|s| !s.is_empty())
             .map(|s| {
                 let (a, b) = s.split_once("-").expect("invalid range");
                 (
-                    a.parse::<usize>().unwrap_or_else(|_| panic!("failed to parse {}", a)),
-                    b.parse::<usize>().unwrap_or_else(|_| panic!("failed to parse {}", b)),
+                    a.parse::<usize>()
+                        .unwrap_or_else(|_| panic!("failed to parse {}", a)),
+                    b.parse::<usize>()
+                        .unwrap_or_else(|_| panic!("failed to parse {}", b)),
                 )
             })
             .flat_map(|(start, end)| start..=end)
@@ -76,17 +81,22 @@ fn main() -> Result<()> {
             true
         }
 
-
         Ok(reader
             .lines()
             .map(|line| line.unwrap().trim().to_string())
-            .flat_map(|line| line.split(",").map(|s| s.trim().to_string()).collect::<Vec<_>>())
+            .flat_map(|line| {
+                line.split(",")
+                    .map(|s| s.trim().to_string())
+                    .collect::<Vec<_>>()
+            })
             .filter(|s| !s.is_empty())
             .map(|s| {
                 let (a, b) = s.split_once("-").expect("invalid range");
                 (
-                    a.parse::<usize>().unwrap_or_else(|_| panic!("failed to parse {}", a)),
-                    b.parse::<usize>().unwrap_or_else(|_| panic!("failed to parse {}", b)),
+                    a.parse::<usize>()
+                        .unwrap_or_else(|_| panic!("failed to parse {}", a)),
+                    b.parse::<usize>()
+                        .unwrap_or_else(|_| panic!("failed to parse {}", b)),
                 )
             })
             .flat_map(|(start, end)| start..=end)

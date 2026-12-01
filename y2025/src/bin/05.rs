@@ -1,11 +1,11 @@
-use std::cmp::{max, min};
-use y2025::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
 use itertools::Itertools;
+use std::cmp::{max, min};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use y2025::*;
 
 const DAY: &str = "05";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
@@ -31,7 +31,7 @@ fn main() -> Result<()> {
     println!("=== Part 1 ===");
 
     fn part1<R: BufRead>(reader: R) -> Result<usize> {
-        let mut ranges= Vec::new();
+        let mut ranges = Vec::new();
         let mut ids: Vec<usize> = Vec::new();
 
         let lines: Vec<String> = reader.lines().collect::<Result<_, _>>()?;
@@ -48,7 +48,8 @@ fn main() -> Result<()> {
             }
         }
 
-        Ok(ids.into_iter()
+        Ok(ids
+            .into_iter()
             .filter(|id| ranges.iter().any(|(r1, r2)| id >= r1 && id <= r2))
             .count())
     }
@@ -65,7 +66,7 @@ fn main() -> Result<()> {
     println!("\n=== Part 2 ===");
 
     fn part2<R: BufRead>(reader: R) -> Result<usize> {
-        let mut ranges: Vec<(usize, usize)>= Vec::new();
+        let mut ranges: Vec<(usize, usize)> = Vec::new();
 
         let lines: Vec<String> = reader.lines().collect::<Result<_, _>>()?;
 
@@ -77,7 +78,7 @@ fn main() -> Result<()> {
                 let (a, b) = line.split_once('-').unwrap();
                 ranges.push((a.parse().unwrap(), b.parse().unwrap()));
             } else {
-                break
+                break;
             }
         }
 

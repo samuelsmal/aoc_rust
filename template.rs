@@ -1,4 +1,3 @@
-use yYEAR_PLACEHOLDER::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
@@ -6,6 +5,7 @@ use const_format::concatcp;
 use itertools::Itertools;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use yYEAR_PLACEHOLDER::*;
 
 const DAY: &str = "DAY_PLACEHOLDER";
 const INPUT_DIR: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input");
@@ -18,9 +18,7 @@ fn main() -> Result<()> {
     println!("=== Part 1 ===");
 
     fn part1<R: BufRead>(reader: R) -> Result<usize> {
-        Ok(reader
-            .lines()
-            .count())
+        Ok(reader.lines().count())
     }
 
     // Checks part1 against input/DD.example.txt and input/DD.answer1.txt
@@ -35,9 +33,7 @@ fn main() -> Result<()> {
     println!("\n=== Part 2 ===");
 
     fn part2<R: BufRead>(reader: R) -> Result<usize> {
-        Ok(reader
-            .lines()
-            .count())
+        Ok(reader.lines().count())
     }
 
     // Checks part2 against input/DD.example2.txt (or DD.example.txt) and input/DD.answer2.txt

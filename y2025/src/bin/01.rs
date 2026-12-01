@@ -1,8 +1,8 @@
 use anyhow::*;
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
+use std::fs::File;
+use std::io::{BufRead, BufReader};
 use y2025::*;
 
 const DAY: &str = "01";
@@ -41,7 +41,9 @@ impl From<&str> for Turn {
             "R" => Direction::Right,
             _ => panic!("Invalid direction: {}", dir_str),
         };
-        let steps = steps_str.parse::<usize>().expect(&format!("Invalid steps: {}", steps_str));
+        let steps = steps_str
+            .parse::<usize>()
+            .expect(&format!("Invalid steps: {}", steps_str));
 
         Turn { direction, steps }
     }
@@ -68,7 +70,9 @@ impl Dial {
 
         match turn.direction {
             Direction::Left => {
-                new_dial.position = (new_dial.position + new_dial.size - (turn.steps % new_dial.size)) % new_dial.size;
+                new_dial.position = (new_dial.position + new_dial.size
+                    - (turn.steps % new_dial.size))
+                    % new_dial.size;
             }
             Direction::Right => {
                 new_dial.position = (new_dial.position + turn.steps) % new_dial.size;
@@ -118,7 +122,8 @@ fn main() -> Result<()> {
                 std::iter::repeat(Turn {
                     direction: turn.direction,
                     steps: 1,
-                }).take(turn.steps)
+                })
+                .take(turn.steps)
             })
             .fold(Dial::new(100, 50), |dial, turn| dial.apply(turn))
             .zeros)

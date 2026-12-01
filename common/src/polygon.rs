@@ -12,13 +12,12 @@ impl Polygon {
     // Using https://en.wikipedia.org/wiki/Jordan_curve_theorem
     // Source https://dl.acm.org/doi/10.1145/368637.368653
     pub fn contains(&self, point: &Point2D) -> bool {
-        let mut inside= true;
+        let mut inside = true;
 
         let n = self.points.len();
 
         for i in 0..n {
             let j = (i + n - 1) % n;
-
 
             let pi = &self.points[i];
             let pj = &self.points[j];

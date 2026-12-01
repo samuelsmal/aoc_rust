@@ -77,15 +77,24 @@ mod tests {
 
     #[test]
     fn matches_trimmed_answer() {
-        let d = dir("match", &[("01.example.txt", "a\nb\nc\n"), ("01.answer1.txt", "3\n")]);
+        let d = dir(
+            "match",
+            &[("01.example.txt", "a\nb\nc\n"), ("01.answer1.txt", "3\n")],
+        );
         assert!(matches!(check(&d, "01", 1), Ok(ExampleCheck::Match(r)) if r == "3"));
     }
 
     #[test]
     fn mismatch_is_error() {
-        let d = dir("mismatch", &[("01.example.txt", "a\nb\nc\n"), ("01.answer1.txt", "4")]);
+        let d = dir(
+            "mismatch",
+            &[("01.example.txt", "a\nb\nc\n"), ("01.answer1.txt", "4")],
+        );
         let e = check(&d, "01", 1).unwrap_err().to_string();
-        assert!(e.contains("got 3, expected 4") && e.contains("01.answer1.txt"), "{e}");
+        assert!(
+            e.contains("got 3, expected 4") && e.contains("01.answer1.txt"),
+            "{e}"
+        );
     }
 
     #[test]
@@ -107,14 +116,21 @@ mod tests {
     fn part2_prefers_example2() {
         let d = dir(
             "ex2",
-            &[("01.example.txt", "a\nb\nc\n"), ("01.example2.txt", "a\nb\n"), ("01.answer2.txt", "2")],
+            &[
+                ("01.example.txt", "a\nb\nc\n"),
+                ("01.example2.txt", "a\nb\n"),
+                ("01.answer2.txt", "2"),
+            ],
         );
         assert!(matches!(check(&d, "01", 2), Ok(ExampleCheck::Match(r)) if r == "2"));
     }
 
     #[test]
     fn part2_falls_back_to_example() {
-        let d = dir("ex2fallback", &[("01.example.txt", "a\nb\nc\n"), ("01.answer2.txt", "3")]);
+        let d = dir(
+            "ex2fallback",
+            &[("01.example.txt", "a\nb\nc\n"), ("01.answer2.txt", "3")],
+        );
         assert!(matches!(check(&d, "01", 2), Ok(ExampleCheck::Match(r)) if r == "3"));
     }
 }

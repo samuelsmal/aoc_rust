@@ -1,10 +1,10 @@
-use y2025::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
 use itertools::Itertools;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use y2025::*;
 
 const DAY: &str = "03";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
@@ -90,10 +90,7 @@ fn main() -> Result<()> {
             .map(|line| line.unwrap())
             .filter(|line| !line.is_empty())
             .map(|line| {
-                let digits = line
-                    .chars()
-                    .map(|c| ((c as u8) - b'0') as u8)
-                    .collect_vec();
+                let digits = line.chars().map(|c| ((c as u8) - b'0') as u8).collect_vec();
 
                 max_digits(&digits, 12).unwrap()
             })

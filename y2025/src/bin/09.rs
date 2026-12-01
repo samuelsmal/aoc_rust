@@ -1,15 +1,15 @@
-use std::collections::HashMap;
-use y2025::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
 use itertools::Itertools;
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use y2025::grid::Grid;
 use y2025::line2d::Line2D;
 use y2025::point2d::Point2D;
 use y2025::polygon::Polygon;
+use y2025::*;
 
 const DAY: &str = "09";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
@@ -32,16 +32,21 @@ struct Compressed {
 
 impl Compressed {
     fn new(points: &[usize]) -> Self {
-        let gapped = points.iter()
-            .flat_map(|&p| [p, p + 1])
-            .collect_vec();
+        let gapped = points.iter().flat_map(|&p| [p, p + 1]).collect_vec();
 
-        let map: HashMap<usize, usize> = gapped.iter().copied().enumerate()
+        let map: HashMap<usize, usize> = gapped
+            .iter()
+            .copied()
+            .enumerate()
             .map(|(p, c)| (c, p))
             .collect();
 
         let sizes: Vec<_> = gapped
-            .iter().copied().tuple_windows().map(|(a, b)| b - a).collect();
+            .iter()
+            .copied()
+            .tuple_windows()
+            .map(|(a, b)| b - a)
+            .collect();
 
         Self { map, sizes }
     }
@@ -62,19 +67,19 @@ fn main() -> Result<()> {
     println!("=== Part 1 ===");
 
     fn part1<R: BufRead>(reader: R) -> Result<usize> {
-        let tiles : Vec<Point2D> = reader.lines()
+        let tiles: Vec<Point2D> = reader
+            .lines()
             .map(|l| Point2D::from(l.unwrap().as_str()))
             .collect();
 
-        Ok(
-        tiles.iter().tuple_combinations()
-            .map(|(p1, p2)| {
-                (p1.x.abs_diff(p2.x) + 1) * (p1.y.abs_diff(p2.y) + 1)
-            })
+        Ok(tiles
+            .iter()
+            .tuple_combinations()
+            .map(|(p1, p2)| (p1.x.abs_diff(p2.x) + 1) * (p1.y.abs_diff(p2.y) + 1))
             .max()
             .unwrap())
 
-            /*
+        /*
         let mut max_area = 0_usize;
         for i in 0..tiles.len() {
             for j in i + 1..tiles.len() {
@@ -133,11 +138,22 @@ fn main() -> Result<()> {
 
          */
 
-        let points: Vec<Point2D> = reader.lines()
+        let points: Vec<Point2D> = reader
+            .lines()
             .map(|l| Point2D::from(l.unwrap().as_str()))
             .collect();
-        let x_points = points.iter().map(|p| p.x).sorted().unique().collect::<Vec<_>>();
-        let y_points = points.iter().map(|p| p.y).sorted().unique().collect::<Vec<_>>();
+        let x_points = points
+            .iter()
+            .map(|p| p.x)
+            .sorted()
+            .unique()
+            .collect::<Vec<_>>();
+        let y_points = points
+            .iter()
+            .map(|p| p.y)
+            .sorted()
+            .unique()
+            .collect::<Vec<_>>();
 
         let compressed_points = points
             .iter()
@@ -157,7 +173,11 @@ fn main() -> Result<()> {
             Wall,
         }
 
-        let mut grid = Grid::new((x_points.len() + 2) as isize, (y_points.len() + 2) as isize, Cell::Unknown);
+        let mut grid = Grid::new(
+            (x_points.len() + 2) as isize,
+            (y_points.len() + 2) as isize,
+            Cell::Unknown,
+        );
 
         // Each point is a corner as are all points bewtween them
         // This does assume that either x or y does not change
@@ -234,7 +254,7 @@ fn main() -> Result<()> {
                             }
                         }
                     }
-                };
+                }
                 if !valid {
                     continue;
                 }
@@ -245,7 +265,7 @@ fn main() -> Result<()> {
 
         Ok(max_area.try_into().unwrap())
 
-            /*
+        /*
         let polygon = Polygon::new(points.clone());
 
         let mut max_area = 0_usize;

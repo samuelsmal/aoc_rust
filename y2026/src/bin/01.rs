@@ -1,4 +1,3 @@
-use y2026::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
@@ -6,6 +5,7 @@ use const_format::concatcp;
 use counter::Counter;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use y2026::*;
 
 const DAY: &str = "01";
 const INPUT_DIR: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input");

@@ -1,14 +1,14 @@
-use std::cmp::Reverse;
-use std::collections::HashSet;
-use itertools::sorted;
-use y2025::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
 use itertools::Itertools;
+use itertools::sorted;
+use std::cmp::Reverse;
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use y2025::point3d::Point3D;
+use y2025::*;
 
 const DAY: &str = "08";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
@@ -36,8 +36,6 @@ const TEST: &str = "\
 984,92,344
 425,690,689
 ";
-
-
 
 fn main() -> Result<()> {
     start_day(DAY);
@@ -81,10 +79,12 @@ fn main() -> Result<()> {
             }
         }
 
-        Ok(sorted((0..points_len).map(|r_id| regions.iter().filter(|r| **r == r_id).count()))
-            .rev()
-            .take(3)
-            .product::<usize>())
+        Ok(
+            sorted((0..points_len).map(|r_id| regions.iter().filter(|r| **r == r_id).count()))
+                .rev()
+                .take(3)
+                .product::<usize>(),
+        )
     }
 
     assert_eq!(40, part1(BufReader::new(TEST.as_bytes()))?);
@@ -124,7 +124,7 @@ fn main() -> Result<()> {
             let (_, (i, j)) = distances.next().unwrap();
 
             if regions[*i] == regions[*j] {
-                continue
+                continue;
             }
 
             let region_to_keep = regions[*i];

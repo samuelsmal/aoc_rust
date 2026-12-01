@@ -1,11 +1,11 @@
-use std::collections::VecDeque;
-use y2025::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
+use itertools::Itertools;
+use std::collections::VecDeque;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
-use itertools::Itertools;
+use y2025::*;
 
 const DAY: &str = "10";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
@@ -64,12 +64,15 @@ impl From<&str> for Machine {
 
 impl Machine {
     fn solve_lights(&self) -> usize {
-        let binary_buttons = self.buttons
+        let binary_buttons = self
+            .buttons
             .iter()
             .map(|b| b.iter().map(|n| 1u32 << n).sum::<u32>())
             .collect::<Vec<_>>();
 
-        let binary_lights = self.lights.iter()
+        let binary_lights = self
+            .lights
+            .iter()
             .enumerate()
             .filter(|(_, n)| **n)
             .map(|(i, _)| 1u32 << i)
@@ -124,12 +127,15 @@ fn main() -> Result<()> {
             .lines()
             .map(|l| Machine::from(l.unwrap().as_str()))
             .map(|m| {
-                let binary_buttons = m.buttons
+                let binary_buttons = m
+                    .buttons
                     .iter()
                     .map(|b| b.iter().map(|n| 1u32 << n).sum::<u32>())
                     .collect::<Vec<_>>();
 
-                let binary_lights = m.lights.iter()
+                let binary_lights = m
+                    .lights
+                    .iter()
                     .enumerate()
                     .filter(|(_, n)| **n)
                     .map(|(i, _)| 1u32 << i)

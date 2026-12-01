@@ -1,4 +1,3 @@
-use y2025::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
@@ -6,6 +5,7 @@ use itertools::Itertools;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use y2025::grid::Grid;
+use y2025::*;
 
 const DAY: &str = "07";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
@@ -33,7 +33,7 @@ const TEST: &str = "\
 enum Tile {
     Start,
     Split,
-    Empty
+    Empty,
 }
 
 fn main() -> Result<()> {
@@ -50,7 +50,7 @@ fn main() -> Result<()> {
             'S' => Tile::Start,
             '^' => Tile::Split,
             '.' => Tile::Empty,
-            _ => unreachable!()
+            _ => unreachable!(),
         });
 
         let start_pos = g
@@ -114,7 +114,7 @@ fn main() -> Result<()> {
             'S' => Tile::Start,
             '^' => Tile::Split,
             '.' => Tile::Empty,
-            _ => unreachable!()
+            _ => unreachable!(),
         });
 
         let start_pos = g

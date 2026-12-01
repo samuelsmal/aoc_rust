@@ -1,12 +1,12 @@
-use std::arch::aarch64::vaba_s8;
-use y2025::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
+use std::arch::aarch64::vaba_s8;
 use std::fs::File;
-use std::io::{BufRead, BufReader};
 use std::io::Read;
+use std::io::{BufRead, BufReader};
 use y2025::grid::Grid;
+use y2025::*;
 
 const DAY: &str = "04";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
@@ -38,8 +38,7 @@ fn main() -> Result<()> {
 
         Ok(g.iter()
             .filter(|(x, y, r)| *r && g.neighbors(*x, *y).filter(|v| *v == Some(true)).count() < 4)
-            .count()
-            )
+            .count())
     }
 
     // TODO: Set the expected answer for the test input
@@ -63,8 +62,8 @@ fn main() -> Result<()> {
         let mut previous_count = initial_count;
 
         loop {
-            let g_prime = g.map(|x, y, r|
-                r && g.neighbors(x, y).filter(|v| *v == Some(true)).count() >= 4);
+            let g_prime =
+                g.map(|x, y, r| r && g.neighbors(x, y).filter(|v| *v == Some(true)).count() >= 4);
 
             let count_prime = g_prime.iter().filter(|(_, _, r)| *r).count();
             if previous_count == count_prime {

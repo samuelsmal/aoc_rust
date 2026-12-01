@@ -1,11 +1,11 @@
-use std::collections::HashMap;
-use y2025::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
 use itertools::Itertools;
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use y2025::*;
 
 const DAY: &str = "11";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
@@ -66,7 +66,10 @@ fn main() -> Result<()> {
             let line = line.unwrap();
             let (src, dsts) = line.split_once(":").unwrap();
             for dst in dsts.split_ascii_whitespace() {
-                outputs.entry(src.to_string()).or_insert_with(Vec::new).push(dst.to_string());
+                outputs
+                    .entry(src.to_string())
+                    .or_insert_with(Vec::new)
+                    .push(dst.to_string());
             }
         }
 
@@ -91,21 +94,28 @@ fn main() -> Result<()> {
             let line = line.unwrap();
             let (src, dsts) = line.split_once(":").unwrap();
             for dst in dsts.split_ascii_whitespace() {
-                outputs.entry(src.to_string()).or_insert_with(Vec::new).push(dst.to_string());
+                outputs
+                    .entry(src.to_string())
+                    .or_insert_with(Vec::new)
+                    .push(dst.to_string());
             }
         }
 
         let p1: usize = [
             paths(&outputs, "svr", "fft"),
             paths(&outputs, "fft", "dac"),
-            paths(&outputs, "dac", "out")
-        ].iter().product();
+            paths(&outputs, "dac", "out"),
+        ]
+        .iter()
+        .product();
 
         let p2: usize = [
-        paths(&outputs, "svr", "dac"),
-        paths(&outputs, "dac", "fft"),
-        paths(&outputs, "fft", "out")
-            ].iter().product();
+            paths(&outputs, "svr", "dac"),
+            paths(&outputs, "dac", "fft"),
+            paths(&outputs, "fft", "out"),
+        ]
+        .iter()
+        .product();
 
         Ok(p1 + p2)
     }

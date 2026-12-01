@@ -1,4 +1,3 @@
-use y2025::*;
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
@@ -6,6 +5,7 @@ use itertools::Itertools;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use y2025::grid::Grid;
+use y2025::*;
 
 const DAY: &str = "06";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
@@ -35,7 +35,8 @@ fn main() -> Result<()> {
             })
             .collect::<Vec<_>>();
 
-        Ok(lines.last()
+        Ok(lines
+            .last()
             .unwrap()
             .split_ascii_whitespace()
             .enumerate()
