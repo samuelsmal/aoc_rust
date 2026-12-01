@@ -336,6 +336,27 @@ test_agent_files_ignored_by_git() {
     done
 }
 
+# ---------- example ----------
+
+test_template_checks_example() {
+    run new -y 2099 -d 1
+    printf 'a\nb\nc\nd\n' > y2099/input/01.txt
+    printf 'a\nb\nc\n' > y2099/input/01.example.txt
+    printf '3\n' > y2099/input/01.answer1.txt
+    run run -y 2099 -d 1
+    status_is 0 && has "$OUT" "Example = 3 (ok)" && has "$OUT" "Example = 3 (no " &&
+    [ "$(grep -c 'Result = 4' "$OUT")" -eq 2 ] || fail "expected 'Result = 4' twice: $(cat "$OUT")"
+}
+
+test_template_mismatch_stops_before_input() {
+    run new -y 2099 -d 1
+    printf 'a\nb\nc\nd\n' > y2099/input/01.txt
+    printf 'a\nb\nc\n' > y2099/input/01.example.txt
+    printf '9\n' > y2099/input/01.answer1.txt
+    run run -y 2099 -d 1
+    status_is 1 && has "$ERR" "got 3, expected 9" && hasnt "$OUT" "Result ="
+}
+
 # ---------- runner ----------
 
 for t in $(declare -F | awk '{print $3}' | grep '^test_' | grep -- "${1:-}"); do

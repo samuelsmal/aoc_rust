@@ -8,10 +8,8 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 
 const DAY: &str = "DAY_PLACEHOLDER";
-const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
-
-const TEST: &str = "\
-";
+const INPUT_DIR: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input");
+const INPUT_FILE: &str = concatcp!(INPUT_DIR, "/", DAY, ".txt");
 
 fn main() -> Result<()> {
     start_day(DAY);
@@ -25,8 +23,8 @@ fn main() -> Result<()> {
             .count())
     }
 
-    // TODO: Set the expected answer for the test input
-    assert_eq!(0, part1(BufReader::new(TEST.as_bytes()))?);
+    // Checks part1 against input/DD.example.txt and input/DD.answer1.txt
+    check_example(INPUT_DIR, DAY, 1, |r| part1(r))?;
 
     let input_file = BufReader::new(File::open(INPUT_FILE)?);
     let result = time_snippet!(part1(input_file)?);
@@ -42,8 +40,8 @@ fn main() -> Result<()> {
             .count())
     }
 
-    // TODO: Set the expected answer for the test input
-    assert_eq!(0, part2(BufReader::new(TEST.as_bytes()))?);
+    // Checks part2 against input/DD.example2.txt (or DD.example.txt) and input/DD.answer2.txt
+    check_example(INPUT_DIR, DAY, 2, |r| part2(r))?;
 
     let input_file = BufReader::new(File::open(INPUT_FILE)?);
     let result = time_snippet!(part2(input_file)?);
