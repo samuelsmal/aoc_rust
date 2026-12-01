@@ -60,6 +60,25 @@ the program stops. The script guesses the example and the answers from the puzzl
 so check them: edit a file in `input/` if a guess is wrong. Without an answer file, the
 template prints the example result and continues.
 
+## Development
+
+Git hooks check each commit. Set them up once:
+
+```sh
+brew install pre-commit gitleaks
+pre-commit install
+```
+
+| Hook | What it does |
+| --- | --- |
+| `cargo fmt` | Formats the Rust code. If it changes files, the commit stops: stage them and commit again. |
+| `cargo clippy` | Lints the workspace. Any warning stops the commit. |
+| `shellcheck` | Lints `aoc` and the test scripts. |
+| `gitleaks` | Scans the staged changes for secrets, including the session cookie (`.gitleaks.toml`). |
+| `pre-commit-hooks` | Whitespace, end of file, TOML and YAML syntax, merge conflicts, large files, private keys. |
+
+Run all hooks on all files: `pre-commit run --all-files`.
+
 ## Tests
 
 ```sh
