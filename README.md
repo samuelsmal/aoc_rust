@@ -12,6 +12,8 @@ common/         crate aoc_common: grid, point2d, point3d, polygon, line2d
 y2025/          one crate per year
   src/bin/DD.rs one binary per day
   input/DD.txt  puzzle input (not in git)
+  input/DD.example.txt, DD.answer1.txt, DD.answer2.txt, DD.example2.txt
+                example and expected example answers (not in git)
 ```
 
 A day file uses the year crate, which re-exports `aoc_common`:
@@ -35,8 +37,9 @@ All commands use today's year and day. Use `-y YEAR` and `-d DAY` to change them
 
 | Command | What it does |
 | --- | --- |
-| `./aoc new` | Make `yYEAR/src/bin/DD.rs` from `template.rs` (and the year crate if needed), then download the input. |
+| `./aoc new` | Make `yYEAR/src/bin/DD.rs` from `template.rs` (and the year crate if needed), then download the input and the example. |
 | `./aoc input` | Download the input to `yYEAR/input/DD.txt`, if the file does not exist. |
+| `./aoc example` | Download the example and the expected answers from the puzzle page. Keeps existing files. Run it again after part 1 to get the part 2 answer. |
 | `./aoc run [--debug]` | Run the day in release mode (debug mode with `--debug`). |
 | `./aoc submit PART [ANSWER]` | Submit an answer after a `y/N` prompt. Without `ANSWER`, the script runs the day and uses the `Result = ` line of that part. |
 
@@ -50,8 +53,12 @@ Examples:
 ./aoc submit 2 1234 -d 3  # submit 1234 for part 2 of day 3
 ```
 
-The template counts lines. Replace `part1` and `part2`, put the example in `TEST`,
-and set the expected values in the two `assert_eq!` lines.
+The template counts lines. Replace `part1` and `part2`. Before each part runs on the
+input, the template runs it on `DD.example.txt` (part 2: `DD.example2.txt` if it exists)
+and compares the result with `DD.answer1.txt` or `DD.answer2.txt`. If they are not equal,
+the program stops. The script guesses the example and the answers from the puzzle page,
+so check them: edit a file in `input/` if a guess is wrong. Without an answer file, the
+template prints the example result and continues.
 
 ## Tests
 
