@@ -357,6 +357,63 @@ test_template_mismatch_stops_before_input() {
     status_is 1 && has "$ERR" "got 3, expected 9" && hasnt "$OUT" "Result ="
 }
 
+# page FIXTURE: the input download returns "x", the puzzle page returns the fixture
+page() { export AOC_SESSION=testcookie FAKE_CURL_BODY=x FAKE_CURL_PAGE="$FIX/$1"; }
+
+test_new_downloads_example() {
+    page page_one_part.html
+    run new -y 2099 -d 1
+    status_is 0 || return 1
+    [ "$(cat y2099/input/01.example.txt)" = $'1 < 2\nx & y' ] || fail "example: $(cat y2099/input/01.example.txt)" || return 1
+    [ "$(cat y2099/input/01.answer1.txt)" = 12 ] && [ ! -e y2099/input/01.answer2.txt ] &&
+    [ "$(cat y2099/input/01.txt)" = x ] && has "$FAKE_CURL_LOG" "https://adventofcode.com/2099/day/1" &&
+    has "$OUT" "wrote 01.answer1.txt: 12"
+}
+
+test_example_adds_part2_keeps_part1() {
+    page page_one_part.html; run new -y 2099 -d 1
+    echo 99 > y2099/input/01.answer1.txt
+    page page_two_parts.html; run example -y 2099 -d 1
+    status_is 0 && [ "$(cat y2099/input/01.answer1.txt)" = 99 ] &&
+    [ "$(cat y2099/input/01.answer2.txt)" = 34 ] && [ ! -e y2099/input/01.example2.txt ] &&
+    has "$OUT" "kept 01.answer1.txt"
+}
+
+test_example_separate_part2_example() {
+    page page_new_example.html; run new -y 2099 -d 1
+    [ "$(cat y2099/input/01.example2.txt)" = $'5\n6' ] && [ "$(cat y2099/input/01.answer2.txt)" = 56 ] ||
+        fail "example2/answer2 wrong; out: $(cat "$OUT"); err: $(cat "$ERR")"
+}
+
+test_example_part2_excerpt_is_not_example2() {
+    page page_part2_excerpt.html; run new -y 2099 -d 1
+    status_is 0 && [ ! -e y2099/input/01.example2.txt ] && [ "$(cat y2099/input/01.answer2.txt)" = 78 ] ||
+        fail "example2 must not exist; out: $(cat "$OUT")"
+}
+
+test_new_page_without_example_succeeds() {
+    export AOC_SESSION=testcookie FAKE_CURL_BODY=x    # the page is "x" too
+    run new -y 2099 -d 1
+    status_is 0 && has "$ERR" "no example found" && [ ! -e y2099/input/01.example.txt ]
+}
+
+test_new_page_download_failure_succeeds() {
+    page page_one_part.html; export FAKE_CURL_PAGE=/nonexistent
+    run new -y 2099 -d 1
+    status_is 0 && has "$ERR" "./aoc example" && [ -f y2099/input/01.txt ]
+}
+
+test_example_cookie_not_in_arguments() {
+    make_day; page page_one_part.html; run example -y 2099 -d 1
+    status_is 0 && cookie_only_in_config
+}
+
+test_example_end_to_end() {
+    page page_one_part.html; run new -y 2099 -d 1
+    run run -y 2099 -d 1    # the template counts 2 example lines, the answer file says 12
+    status_is 1 && has "$ERR" "got 2, expected 12"
+}
+
 # ---------- runner ----------
 
 for t in $(declare -F | awk '{print $3}' | grep '^test_' | grep -- "${1:-}"); do

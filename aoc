@@ -10,8 +10,11 @@ usage() {
 usage: ./aoc COMMAND [-y YEAR] [-d DAY] [ARGS]
 
 Commands:
-  new                   Make the day file from template.rs and download the input.
+  new                   Make the day file from template.rs, download the input and the example.
   input                 Download the input (skipped if the file exists).
+  example               Download the example and the expected example answers from the
+                        puzzle page. Existing files are kept. Run it again after part 1
+                        to get the part 2 answer.
   run [--debug]         Run the day (release build; debug build with --debug).
   submit PART [ANSWER]  Submit an answer. Without ANSWER, run the day and use
                         the "Result = " line of that part.
@@ -127,6 +130,95 @@ download_input() {
     echo "downloaded $INPUT_FILE"
 }
 
+# extract_page DIR < PAGE: from the HTML of a puzzle page, write DIR/example1, DIR/answer1,
+# DIR/example2 and DIR/answer2, each only if found. example2 only if it is not the start of
+# example1 (part 2 often repeats the example or shows an excerpt of it).
+# Example of a part: the first <pre><code> block of its <article>.
+# Answer of a part: the last <em> without spaces in its <article>, outside <pre>, with <code>
+# tags removed (so both <code><em>3</em></code> and <em><code>3</code></em> match).
+extract_page() {
+    perl -e "$(cat <<'PERL'
+use strict;
+use warnings;
+my $dir = shift;
+my $html = do { local $/; <STDIN> };
+sub text {
+    my $s = shift;
+    $s =~ s/<[^>]*>//g;
+    $s =~ s/&lt;/</g;
+    $s =~ s/&gt;/>/g;
+    $s =~ s/&quot;/"/g;
+    $s =~ s/&#39;/\x27/g;
+    $s =~ s/&amp;/&/g;
+    return $s;
+}
+sub put {
+    my ($name, $content) = @_;
+    open(my $fh, '>', "$dir/$name") or die "$dir/$name: $!";
+    print $fh $content;
+    close($fh);
+}
+my @articles = $html =~ m{<article class="day-desc">(.*?)</article>}gs;
+my %example;
+for my $n (1 .. 2) {
+    my $article = $articles[$n - 1];
+    last unless defined $article;
+    $example{$n} = text($1) if $article =~ m{<pre><code>(.*?)</code></pre>}s;
+    (my $prose = $article) =~ s{<pre>.*?</pre>}{}gs;
+    $prose =~ s{</?code>}{}g;
+    my @ems = $prose =~ m{<em>([^<\s]+)</em>}g;
+    put("answer$n", text($ems[-1]) . "\n") if @ems;
+}
+put("example1", $example{1}) if defined $example{1};
+# A part 2 block that is the start of the part 1 example is an excerpt, not a new example.
+put("example2", $example{2})
+    if defined $example{2}
+    && !(defined $example{1} && substr($example{1}, 0, length $example{2}) eq $example{2});
+PERL
+)" "$1"
+}
+
+# download_example: download the puzzle page and write the example and answer files that
+# do not exist yet. Returns 1 if the download fails.
+download_example() {
+    require_session
+    ensure_year
+    local tmp pair src target found=""
+    tmp="$(mktemp -d)"
+    trap "rm -rf '$tmp'; exit 130" INT TERM
+    if ! aoc_curl -o "$tmp/page.html" "https://adventofcode.com/$YEAR/day/$DAY_NUM"; then
+        rm -rf "$tmp"
+        trap - INT TERM
+        echo "aoc: page download failed for $YEAR day $DAY_NUM" >&2
+        return 1
+    fi
+    extract_page "$tmp" < "$tmp/page.html"
+    for pair in example1:example.txt answer1:answer1.txt example2:example2.txt answer2:answer2.txt; do
+        src="$tmp/${pair%%:*}"
+        target="$CRATE/input/$DAY.${pair#*:}"
+        [ -f "$src" ] || continue
+        found=1
+        if [ -e "$target" ]; then
+            echo "kept ${target##*/}"
+            continue
+        fi
+        cp "$src" "$target"
+        case "$pair" in
+            example*) echo "wrote ${target##*/} ($(wc -l < "$target" | tr -d ' ') lines)" ;;
+            *) echo "wrote ${target##*/}: $(cat "$target")" ;;
+        esac
+    done
+    rm -rf "$tmp"
+    trap - INT TERM
+    [ -n "$found" ] || echo "aoc: no example found on the page" >&2
+    return 0
+}
+
+cmd_example() {
+    [ ${#ARGS[@]} -eq 0 ] || die "example takes no arguments"
+    download_example || die "run ./aoc example to retry"
+}
+
 cmd_input() {
     [ ${#ARGS[@]} -eq 0 ] || die "input takes no arguments"
     download_input
@@ -139,6 +231,7 @@ cmd_new() {
     sed -e "s/YEAR_PLACEHOLDER/$YEAR/" -e "s/DAY_PLACEHOLDER/$DAY/" template.rs > "$DAY_FILE"
     echo "created $DAY_FILE"
     download_input
+    download_example || echo "aoc: example download failed; run ./aoc example to retry" >&2
 }
 
 # run_day [--debug]
@@ -223,6 +316,7 @@ main() {
     case "$COMMAND" in
         new) cmd_new ;;
         input) cmd_input ;;
+        example) cmd_example ;;
         run) cmd_run ;;
         submit) cmd_submit ;;
         *) usage >&2; die "unknown command '$COMMAND'" ;;
