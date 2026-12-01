@@ -1,7 +1,6 @@
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
-use itertools::Itertools;
 use std::collections::VecDeque;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
@@ -18,9 +17,11 @@ const TEST: &str = "\
 
 #[derive(Debug)]
 struct Machine {
+    #[expect(dead_code, reason = "parsed for the unfinished part 2")]
     size: usize,
     lights: Vec<bool>,
     buttons: Vec<Vec<usize>>,
+    #[expect(dead_code, reason = "parsed for the unfinished part 2")]
     joltage: Vec<usize>,
 }
 

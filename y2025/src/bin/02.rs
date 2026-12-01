@@ -1,7 +1,6 @@
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
-use itertools::Itertools;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use y2025::*;
@@ -66,7 +65,7 @@ fn main() -> Result<()> {
     fn part2<R: BufRead>(reader: R) -> Result<usize> {
         fn is_repeated(s: &str, n: usize) -> bool {
             let len = s.len();
-            if len % n != 0 {
+            if !len.is_multiple_of(n) {
                 return false;
             }
 

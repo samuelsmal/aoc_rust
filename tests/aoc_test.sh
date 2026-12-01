@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Tests for ./aoc. Run from anywhere: tests/aoc_test.sh
 # Uses year 2099 for scratch crates and a fake curl, so no request leaves this machine.
+# The test_* functions are called through `declare -F` in the runner, which shellcheck cannot see.
+# shellcheck disable=SC2329
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT"
+cd "$ROOT" || exit 1
 TMP="$(mktemp -d)"
 cp Cargo.lock "$TMP/Cargo.lock.bak"
 cleanup() {
@@ -170,7 +172,8 @@ yes_in() { echo "$1" > "$TMP/stdin"; STDIN_FILE="$TMP/stdin"; }
 # submit_with FIXTURE ANSWER_OR_EMPTY: answers y, posts with the given fixture as the response
 submit_with() {
     make_day
-    export AOC_SESSION=testcookie FAKE_CURL_BODY="$(cat "$FIX/$1")"
+    FAKE_CURL_BODY="$(cat "$FIX/$1")"
+    export AOC_SESSION=testcookie FAKE_CURL_BODY
     yes_in y
     run submit -y 2099 -d 1 1 42
 }
@@ -243,7 +246,8 @@ RS
 test_submit_from_run() {
     make_day
     write_fixed_day
-    export AOC_SESSION=testcookie FAKE_CURL_BODY="$(cat "$FIX/right.html")"
+    FAKE_CURL_BODY="$(cat "$FIX/right.html")"
+    export AOC_SESSION=testcookie FAKE_CURL_BODY
     yes_in y
     run submit -y 2099 -d 1 2
     status_is 0 && has "$OUT" "Submit 8 for 2099 day 1 part 2?" && has "$FAKE_CURL_LOG" "answer=8"
@@ -276,7 +280,8 @@ RS
 test_submit_part1_when_part2_fails() {
     make_day
     write_part2_panics_day
-    export AOC_SESSION=testcookie FAKE_CURL_BODY="$(cat "$FIX/right.html")"
+    FAKE_CURL_BODY="$(cat "$FIX/right.html")"
+    export AOC_SESSION=testcookie FAKE_CURL_BODY
     yes_in y
     run submit -y 2099 -d 1 1
     status_is 0 && has "$OUT" "Submit 7 for 2099 day 1 part 1?" && has "$FAKE_CURL_LOG" "answer=7" &&
@@ -359,6 +364,12 @@ test_template_builds_without_warnings() {
     echo x > y2099/input/01.txt
     run run -y 2099 -d 1
     status_is 0 && hasnt "$ERR" "warning"
+}
+
+test_template_clippy_clean() {
+    run new -y 2099 -d 1
+    cargo clippy --quiet -p y2099 --all-targets -- -D warnings > "$OUT" 2>&1 ||
+        fail "clippy warnings in a new day: $(head -c 600 "$OUT")"
 }
 
 test_agent_files_ignored_by_git() {

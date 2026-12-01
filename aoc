@@ -190,6 +190,8 @@ download_example() {
     mkdir -p "$CRATE/input"
     local tmp pair src target found=""
     tmp="$(mktemp -d)"
+    # $tmp is local, so the trap must expand it now.
+    # shellcheck disable=SC2064
     trap "rm -rf '$tmp'; exit 130" INT TERM
     if ! aoc_curl -o "$tmp/page.html" "https://adventofcode.com/$YEAR/day/$DAY_NUM"; then
         rm -rf "$tmp"

@@ -3,8 +3,6 @@ use code_timing_macros::time_snippet;
 use const_format::concatcp;
 use itertools::Itertools;
 use itertools::sorted;
-use std::cmp::Reverse;
-use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use y2025::point3d::Point3D;

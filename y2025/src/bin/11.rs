@@ -1,7 +1,6 @@
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
-use itertools::Itertools;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
@@ -68,7 +67,7 @@ fn main() -> Result<()> {
             for dst in dsts.split_ascii_whitespace() {
                 outputs
                     .entry(src.to_string())
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(dst.to_string());
             }
         }
@@ -96,7 +95,7 @@ fn main() -> Result<()> {
             for dst in dsts.split_ascii_whitespace() {
                 outputs
                     .entry(src.to_string())
-                    .or_insert_with(Vec::new)
+                    .or_default()
                     .push(dst.to_string());
             }
         }

@@ -1,7 +1,6 @@
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
-use itertools::Itertools;
 use std::cmp::{max, min};
 use std::fs::File;
 use std::io::{BufRead, BufReader};

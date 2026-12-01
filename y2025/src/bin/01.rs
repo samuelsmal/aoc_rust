@@ -43,7 +43,7 @@ impl From<&str> for Turn {
         };
         let steps = steps_str
             .parse::<usize>()
-            .expect(&format!("Invalid steps: {}", steps_str));
+            .unwrap_or_else(|_| panic!("Invalid steps: {}", steps_str));
 
         Turn { direction, steps }
     }
@@ -119,11 +119,13 @@ fn main() -> Result<()> {
             .map(|l| l.unwrap())
             .map(|l| Turn::from(l.as_str()))
             .flat_map(|turn| {
-                std::iter::repeat(Turn {
-                    direction: turn.direction,
-                    steps: 1,
-                })
-                .take(turn.steps)
+                std::iter::repeat_n(
+                    Turn {
+                        direction: turn.direction,
+                        steps: 1,
+                    },
+                    turn.steps,
+                )
             })
             .fold(Dial::new(100, 50), |dial, turn| dial.apply(turn))
             .zeros)

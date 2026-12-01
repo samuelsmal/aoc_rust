@@ -35,7 +35,7 @@ fn main() -> Result<()> {
     }
 
     // Checks part1 against input/DD.example.txt and input/DD.answer1.txt
-    check_example(INPUT_DIR, DAY, 1, |r| part1(r))?;
+    check_example(INPUT_DIR, DAY, 1, part1)?;
 
     let input_file = BufReader::new(File::open(INPUT_FILE)?);
     let result = time_snippet!(part1(input_file)?);
@@ -61,7 +61,7 @@ fn main() -> Result<()> {
     }
 
     // Checks part2 against input/DD.example2.txt (or DD.example.txt) and input/DD.answer2.txt
-    check_example(INPUT_DIR, DAY, 2, |r| part2(r))?;
+    check_example(INPUT_DIR, DAY, 2, part2)?;
 
     let input_file = BufReader::new(File::open(INPUT_FILE)?);
     let result = time_snippet!(part2(input_file)?);

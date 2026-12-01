@@ -90,7 +90,7 @@ fn main() -> Result<()> {
             .map(|line| line.unwrap())
             .filter(|line| !line.is_empty())
             .map(|line| {
-                let digits = line.chars().map(|c| ((c as u8) - b'0') as u8).collect_vec();
+                let digits = line.chars().map(|c| (c as u8) - b'0').collect_vec();
 
                 max_digits(&digits, 12).unwrap()
             })

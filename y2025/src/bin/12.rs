@@ -1,7 +1,6 @@
 use anyhow::*;
 use code_timing_macros::time_snippet;
 use const_format::concatcp;
-use itertools::Itertools;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use y2025::*;
@@ -9,6 +8,7 @@ use y2025::*;
 const DAY: &str = "12";
 const INPUT_FILE: &str = concatcp!(env!("CARGO_MANIFEST_DIR"), "/input/", DAY, ".txt");
 
+#[expect(dead_code, reason = "the assert that uses it is commented out")]
 const TEST: &str = "\
 0:
 ###
@@ -104,7 +104,7 @@ fn main() -> Result<()> {
             let tile_str = &remaining_input[..next_end];
             let tile = Tile::from(tile_str);
             tiles.push(tile);
-            remaining_input = (&remaining_input[next_end + 2..]).parse()?;
+            remaining_input = remaining_input[next_end + 2..].parse()?;
         }
 
         // This is the case for given input, this won't generalize to all possible sizes

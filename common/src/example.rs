@@ -59,7 +59,7 @@ pub fn check_example<T: Display>(
 mod tests {
     use super::*;
     use std::io::BufRead;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     fn dir(name: &str, files: &[(&str, &str)]) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("aoc_example_{name}_{}", std::process::id()));
@@ -71,7 +71,7 @@ mod tests {
         dir
     }
 
-    fn check(dir: &PathBuf, day: &str, part: u8) -> anyhow::Result<ExampleCheck> {
+    fn check(dir: &Path, day: &str, part: u8) -> anyhow::Result<ExampleCheck> {
         check_example(dir.to_str().unwrap(), day, part, |r| Ok(r.lines().count()))
     }
 

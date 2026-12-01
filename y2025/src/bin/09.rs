@@ -6,9 +6,7 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use y2025::grid::Grid;
-use y2025::line2d::Line2D;
 use y2025::point2d::Point2D;
-use y2025::polygon::Polygon;
 use y2025::*;
 
 const DAY: &str = "09";
@@ -30,6 +28,7 @@ struct Compressed {
     sizes: Vec<usize>,
 }
 
+#[expect(dead_code, reason = "used only by the commented-out part 2 approach")]
 impl Compressed {
     fn new(points: &[usize]) -> Self {
         let gapped = points.iter().flat_map(|&p| [p, p + 1]).collect_vec();
@@ -74,8 +73,8 @@ fn main() -> Result<()> {
 
         Ok(tiles
             .iter()
-            .tuple_combinations()
-            .map(|(p1, p2)| (p1.x.abs_diff(p2.x) + 1) * (p1.y.abs_diff(p2.y) + 1))
+            .array_combinations()
+            .map(|[p1, p2]| (p1.x.abs_diff(p2.x) + 1) * (p1.y.abs_diff(p2.y) + 1))
             .max()
             .unwrap())
 
@@ -181,7 +180,7 @@ fn main() -> Result<()> {
 
         // Each point is a corner as are all points bewtween them
         // This does assume that either x or y does not change
-        for (p1, p2) in compressed_points.iter().tuple_combinations() {
+        for [p1, p2] in compressed_points.iter().array_combinations() {
             if p1.x == p2.x {
                 let x = p1.x + 1;
                 let y_start = p1.y.min(p2.y) + 1;
