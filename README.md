@@ -62,6 +62,8 @@ template prints the example result and continues.
 
 ## Development
 
+`rust-toolchain.toml` pins the Rust version. rustup installs it on first use.
+
 Git hooks check each commit. Set them up once:
 
 ```sh

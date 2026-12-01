@@ -20,11 +20,35 @@ impl Line2D {
         let d4 = (other.end.x - other.start.x) * (self.end.y - other.start.y)
             - (other.end.y - other.start.y) * (self.end.x - other.start.x);
 
-        if ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
-        {
-            return true;
-        }
+        ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+    }
+}
 
-        false
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(x1: isize, y1: isize, x2: isize, y2: isize) -> Line2D {
+        Line2D::new(Point2D::new(x1, y1), Point2D::new(x2, y2))
+    }
+
+    #[test]
+    fn crossing_lines_intersect() {
+        assert!(line(0, 0, 4, 4).intersects(&line(0, 4, 4, 0)));
+    }
+
+    #[test]
+    fn parallel_lines_do_not_intersect() {
+        assert!(!line(0, 0, 4, 0).intersects(&line(0, 1, 4, 1)));
+    }
+
+    #[test]
+    fn lines_that_only_touch_do_not_intersect() {
+        assert!(!line(0, 0, 4, 0).intersects(&line(4, 0, 4, 4)));
+    }
+
+    #[test]
+    fn separate_lines_do_not_intersect() {
+        assert!(!line(0, 0, 1, 1).intersects(&line(3, 0, 4, -1)));
     }
 }
