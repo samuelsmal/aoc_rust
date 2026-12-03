@@ -77,9 +77,10 @@ where
         x >= 0 && x < self.width && y >= 0 && y < self.height
     }
 
+    /// Iterates in row-major order (the same order as `data`), so `map` keeps each value in place.
     pub fn iter(&self) -> impl Iterator<Item = (isize, isize, T)> {
-        (0..self.width)
-            .flat_map(move |x| (0..self.height).map(move |y| (x, y, self.get(x, y).unwrap())))
+        (0..self.height)
+            .flat_map(move |y| (0..self.width).map(move |x| (x, y, self.get(x, y).unwrap())))
     }
 
     pub fn map(&self, f: impl Fn(isize, isize, T) -> T) -> Grid<T> {
@@ -109,5 +110,34 @@ where
         [(0_isize, -1_isize), (-1, 0), (1, 0), (0, 1)]
             .into_iter()
             .map(move |(xd, yd)| self.get(x + xd, y + yd))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // 3 wide, 2 high, so a transposed result is easy to see.
+    fn sample() -> Grid<char> {
+        Grid::read("abc\ndef\n", |c| c)
+    }
+
+    #[test]
+    fn iter_is_row_major() {
+        let order: String = sample().iter().map(|(_, _, c)| c).collect();
+        assert_eq!(order, "abcdef");
+    }
+
+    #[test]
+    fn map_identity_keeps_grid() {
+        let g = sample();
+        assert!(g.map(|_, _, v| v) == g);
+    }
+
+    #[test]
+    fn map_gets_matching_coordinates() {
+        let g = sample();
+        let m = g.map(|x, y, v| if g.get(x, y) == Some(v) { v } else { '?' });
+        assert!(m == g);
     }
 }
