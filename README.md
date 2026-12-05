@@ -40,7 +40,7 @@ All commands use today's year and day. Use `-y YEAR` and `-d DAY` to change them
 | `./aoc new` | Make `yYEAR/src/bin/DD.rs` from `template.rs` (and the year crate if needed), then download the input and the example. |
 | `./aoc input` | Download the input to `yYEAR/input/DD.txt`, if the file does not exist. |
 | `./aoc example` | Download the example and the expected answers from the puzzle page. Keeps existing files. Run it again after part 1 to get the part 2 answer. |
-| `./aoc run [--debug]` | Run the day in release mode (debug mode with `--debug`). |
+| `./aoc run [--debug] [--log]` | Run the day in release mode (debug mode with `--debug`). With `--log`, print the `log::debug!` lines of the day to stderr. |
 | `./aoc submit PART [ANSWER]` | Submit an answer after a `y/N` prompt. Without `ANSWER`, the script runs the day and uses the `Result = ` line of that part. |
 
 Examples:

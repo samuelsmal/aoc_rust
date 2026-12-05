@@ -15,7 +15,8 @@ Commands:
   example               Download the example and the expected example answers from the
                         puzzle page. Existing files are kept. Run it again after part 1
                         to get the part 2 answer.
-  run [--debug]         Run the day (release build; debug build with --debug).
+  run [--debug] [--log] Run the day (release build; debug build with --debug).
+                        --log prints the day's log::debug! lines (RUST_LOG=debug).
   submit PART [ANSWER]  Submit an answer. Without ANSWER, run the day and use
                         the "Result = " line of that part.
 
@@ -257,11 +258,15 @@ run_day() {
 }
 
 cmd_run() {
-    case "${ARGS[*]:-}" in
-        "") run_day ;;
-        --debug) run_day --debug ;;
-        *) die "run takes only --debug" ;;
-    esac
+    local debug="" arg
+    for arg in ${ARGS[@]+"${ARGS[@]}"}; do
+        case "$arg" in
+            --debug) debug=--debug ;;
+            --log) export RUST_LOG=debug ;;
+            *) die "run takes only --debug and --log" ;;
+        esac
+    done
+    run_day $debug
 }
 
 # answer_from_run PART: run the day, print its output to stderr, print the PART-th result.

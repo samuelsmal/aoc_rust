@@ -92,6 +92,23 @@ test_run_template() {
     [ "$(grep -c 'Result = 3' "$OUT")" -eq 2 ] || fail "expected 'Result = 3' twice: $(cat "$OUT")"
 }
 
+test_run_log() {
+    run new -y 2099 -d 1
+    printf 'a\n' > y2099/input/01.txt
+    perl -pi -e 's/start_day\(DAY\);/start_day(DAY);\n    log::debug!("hello from the log");/' y2099/src/bin/01.rs
+    run run -y 2099 -d 1
+    status_is 0 && hasnt "$ERR" "hello from the log" || return 1
+    run run --log -y 2099 -d 1
+    status_is 0 && has "$ERR" "hello from the log"
+}
+
+test_run_bad_flag() {
+    run new -y 2099 -d 1
+    printf 'a\n' > y2099/input/01.txt
+    run run --nope -y 2099 -d 1
+    status_is 1 && has "$ERR" "run takes only --debug and --log"
+}
+
 test_usage() {
     run
     status_is 1 && has "$ERR" "usage"
