@@ -5,3 +5,12 @@ pub mod point2d;
 pub mod point3d;
 pub mod polygon;
 pub use example::{ExampleCheck, check_example};
+
+/// Starts the logger. It writes to stderr and is silent unless `RUST_LOG` is set,
+/// for example `RUST_LOG=debug` (what `./aoc run --log` does).
+pub fn init_logger() {
+    let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("off"))
+        .format_timestamp(None)
+        .format_target(false)
+        .try_init();
+}
