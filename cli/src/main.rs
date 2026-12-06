@@ -1,6 +1,7 @@
 // Not every item is used until the commands are added.
 #[allow(dead_code)]
 mod args;
+mod commands;
 #[allow(dead_code)]
 mod config;
 
@@ -9,16 +10,18 @@ use std::process::ExitCode;
 
 /// The repository root: `AOC_ROOT`, else the parent of the crate directory.
 fn root() -> PathBuf {
-    match std::env::var_os("AOC_ROOT") {
+    let path = match std::env::var_os("AOC_ROOT") {
         Some(r) if !r.is_empty() => PathBuf::from(r),
         _ => PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .expect("the crate directory has a parent")
             .to_path_buf(),
-    }
+    };
+    // Absolute, so a relative AOC_ROOT still works after the chdir.
+    path.canonicalize().unwrap_or(path)
 }
 
-fn run() -> anyhow::Result<()> {
+fn run() -> anyhow::Result<ExitCode> {
     let parsed = match args::parse_from(std::env::args_os().skip(1)) {
         Ok(p) => p,
         Err(exit) => {
@@ -36,14 +39,22 @@ fn run() -> anyhow::Result<()> {
         Ok(t) if !t.is_empty() => t,
         _ => args::today_us_eastern(),
     };
-    let _target = args::resolve_target(
+    let target = args::resolve_target(
         parsed.year.as_deref(),
         parsed.day.as_deref(),
         &today,
         &parsed.command,
     )?;
-    let _config = config::Config::load(&root)?;
-    anyhow::bail!("{} is not implemented yet", command_name(&parsed.command))
+    let config = config::Config::load(&root)?;
+    match parsed.command {
+        args::Command::New => commands::new::cmd_new(&root, &target, &config)?,
+        args::Command::Run { debug, log } => {
+            let code = commands::run::cmd_run(&target, debug, log)?;
+            return Ok(ExitCode::from(u8::try_from(code).unwrap_or(1)));
+        }
+        ref other => anyhow::bail!("{} is not implemented yet", command_name(other)),
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 fn command_name(c: &args::Command) -> &'static str {
@@ -59,7 +70,7 @@ fn command_name(c: &args::Command) -> &'static str {
 
 fn main() -> ExitCode {
     match run() {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(e) => {
             eprintln!("aoc: {e}");
             ExitCode::FAILURE
