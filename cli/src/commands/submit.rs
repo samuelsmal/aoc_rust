@@ -13,7 +13,11 @@ use std::path::Path;
 /// part prints its result only after its own checks passed.
 fn answer_from_run(t: &Target, part: usize) -> Result<String> {
     let (status, out) = run_day(t, false, false, true)?;
-    eprintln!("{out}");
+    if out.ends_with('\n') {
+        eprint!("{out}");
+    } else {
+        eprintln!("{out}");
+    }
     let answer = result_line(&out, part);
     if !status.success() {
         if answer.is_none() {
@@ -35,7 +39,7 @@ pub fn save_solution(root: &Path, t: &Target, part: &str, answer: &str) -> Resul
     if file.exists() {
         let old = std::fs::read_to_string(&file)
             .map_err(|e| anyhow::anyhow!("cannot read {}: {e}", file.display()))?;
-        let old = old.trim_end_matches('\n');
+        let old = old.trim_end();
         if old == answer {
             println!("kept {name}");
         } else {

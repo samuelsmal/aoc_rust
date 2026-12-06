@@ -5,6 +5,8 @@ mod commands;
 #[allow(dead_code)]
 mod config;
 mod http;
+#[allow(dead_code)]
+mod leaderboard;
 mod page;
 mod verdict;
 
