@@ -43,6 +43,8 @@ impl Scratch {
         std::fs::write(p, text).unwrap();
     }
     fn new_day(&self) {
+        // With the input in place `new` needs no session and no network.
+        self.write("y2098/input/01.txt", "a\nb\nc\n");
         let o = self.aoc().args(&["new", "-y", "2098", "-d", "1"]).run();
         assert_eq!(o.status, 0, "{}", o.stderr);
     }
@@ -131,9 +133,13 @@ fn template_clippy_clean() {
         ])
         .current_dir(&s.root)
         .env("CARGO_TARGET_DIR", s.root.join("target").join("cli-tests"))
-        .status()
+        .output()
         .unwrap();
-    assert!(st.success());
+    assert!(
+        st.status.success(),
+        "{}",
+        String::from_utf8_lossy(&st.stderr)
+    );
 }
 
 #[test]

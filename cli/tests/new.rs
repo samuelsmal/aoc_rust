@@ -1,10 +1,21 @@
 mod common;
-use common::Sandbox;
+use common::{Aoc, Sandbox, Server};
+
+/// `new` also downloads the input, so it gets a server that has one.
+fn online(s: &Sandbox) -> (Aoc, Server) {
+    let srv = Server::start(&[
+        ("/2099/day/1/input", 200, "x"),
+        ("/2099/day/2/input", 200, "x"),
+        ("/2099/day/9/input", 200, "x"),
+    ]);
+    (s.aoc().server(&srv).env("AOC_SESSION", "c"), srv)
+}
 
 #[test]
 fn new_creates_year_crate() {
     let s = Sandbox::new();
-    let o = s.aoc().args(&["new", "-y", "2099", "-d", "1"]).run();
+    let (aoc, _srv) = online(&s);
+    let o = aoc.args(&["new", "-y", "2099", "-d", "1"]).run();
     assert_eq!(o.status, 0, "{}", o.stderr);
     assert!(s.file("y2099/Cargo.toml").contains("name = \"y2099\""));
     assert!(s.file("y2099/src/bin/01.rs").contains("use y2099::*;"));
@@ -22,10 +33,11 @@ fn new_creates_year_crate() {
 fn new_refuses_overwrite() {
     let s = Sandbox::new();
     let args = ["new", "-y", "2099", "-d", "1"];
-    assert_eq!(s.aoc().args(&args).run().status, 0);
+    let (aoc, _srv) = online(&s);
+    assert_eq!(aoc.args(&args).run().status, 0);
     let path = "y2099/src/bin/01.rs";
     s.write(path, &format!("{}// mine\n", s.file(path)));
-    let o = s.aoc().args(&args).run();
+    let o = online(&s).0.args(&args).run();
     assert_eq!(o.status, 1);
     assert!(
         o.stderr
@@ -37,7 +49,8 @@ fn new_refuses_overwrite() {
 #[test]
 fn options_any_position() {
     let s = Sandbox::new();
-    let o = s.aoc().args(&["-d", "2", "-y", "2099", "new"]).run();
+    let (aoc, _srv) = online(&s);
+    let o = aoc.args(&["-d", "2", "-y", "2099", "new"]).run();
     assert_eq!(o.status, 0, "{}", o.stderr);
     assert!(s.exists("y2099/src/bin/02.rs"));
 }
@@ -45,7 +58,8 @@ fn options_any_position() {
 #[test]
 fn leading_zero_day() {
     let s = Sandbox::new();
-    let o = s.aoc().args(&["new", "-y", "2099", "-d", "09"]).run();
+    let (aoc, _srv) = online(&s);
+    let o = aoc.args(&["new", "-y", "2099", "-d", "09"]).run();
     assert_eq!(o.status, 0, "{}", o.stderr);
     assert!(s.exists("y2099/src/bin/09.rs"));
 }
@@ -76,8 +90,8 @@ fn relative_aoc_root_works() {
     let s = Sandbox::new();
     let parent = s.path().parent().unwrap();
     let name = s.path().file_name().unwrap();
-    let o = s
-        .aoc()
+    let (aoc, _srv) = online(&s);
+    let o = aoc
         .env("AOC_ROOT", name)
         .cwd(parent)
         .args(&["new", "-y", "2099", "-d", "1"])
@@ -89,7 +103,13 @@ fn relative_aoc_root_works() {
 #[test]
 fn run_missing_input() {
     let s = Sandbox::new();
-    s.aoc().args(&["new", "-y", "2099", "-d", "1"]).run();
+    // The download fails (404), but the day file is there.
+    let srv = Server::start(&[]);
+    s.aoc()
+        .server(&srv)
+        .env("AOC_SESSION", "c")
+        .args(&["new", "-y", "2099", "-d", "1"])
+        .run();
     let o = s.aoc().args(&["run", "-y", "2099", "-d", "1"]).run();
     assert_eq!(o.status, 1);
     assert!(o.stderr.contains("missing input"));

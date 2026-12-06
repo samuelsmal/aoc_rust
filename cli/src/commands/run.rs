@@ -1,6 +1,6 @@
 use super::new::day_file;
 use crate::args::Target;
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
 
@@ -30,13 +30,16 @@ pub fn run_day(t: &Target, debug: bool, log: bool, capture: bool) -> Result<(Exi
     }
     if capture {
         cmd.stdout(Stdio::piped());
-        let out = cmd.spawn()?.wait_with_output()?;
+        let out = cmd
+            .spawn()
+            .context("cannot run cargo")?
+            .wait_with_output()?;
         Ok((
             out.status,
             String::from_utf8_lossy(&out.stdout).into_owned(),
         ))
     } else {
-        Ok((cmd.status()?, String::new()))
+        Ok((cmd.status().context("cannot run cargo")?, String::new()))
     }
 }
 

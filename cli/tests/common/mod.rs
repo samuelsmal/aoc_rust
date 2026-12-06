@@ -58,6 +58,9 @@ impl Aoc {
         self.cmd.env(k, v);
         self
     }
+    pub fn server(self, s: &Server) -> Aoc {
+        self.env("AOC_BASE_URL", s.url())
+    }
     pub fn stdin(mut self, text: &str) -> Aoc {
         self.stdin = Some(text.to_string());
         self
@@ -125,5 +128,114 @@ impl Sandbox {
     }
     pub fn aoc(&self) -> Aoc {
         Aoc::new().env("AOC_ROOT", self.dir.path())
+    }
+}
+
+/// One request the test server received.
+#[derive(Clone, Debug)]
+pub struct Req {
+    pub method: String,
+    pub path: String,
+    pub headers: Vec<(String, String)>,
+    pub body: String,
+}
+
+impl Req {
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
+    }
+}
+
+/// A local HTTP server for the tests: one thread, `Connection: close`. An unknown path
+/// answers 404.
+pub struct Server {
+    port: u16,
+    requests: std::sync::Arc<std::sync::Mutex<Vec<Req>>>,
+}
+
+fn read_request(stream: &mut std::net::TcpStream) -> Option<Req> {
+    use std::io::{BufRead, BufReader, Read};
+    let mut r = BufReader::new(stream);
+    let mut line = String::new();
+    r.read_line(&mut line).ok()?;
+    let mut parts = line.split_whitespace();
+    let method = parts.next()?.to_string();
+    let path = parts.next()?.to_string();
+    let mut headers = Vec::new();
+    loop {
+        let mut h = String::new();
+        r.read_line(&mut h).ok()?;
+        let h = h.trim_end();
+        if h.is_empty() {
+            break;
+        }
+        let (k, v) = h.split_once(':')?;
+        headers.push((k.trim().to_string(), v.trim().to_string()));
+    }
+    let len = headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case("content-length"))
+        .and_then(|(_, v)| v.parse::<usize>().ok())
+        .unwrap_or(0);
+    let mut body = vec![0; len];
+    r.read_exact(&mut body).ok()?;
+    Some(Req {
+        method,
+        path,
+        headers,
+        body: String::from_utf8_lossy(&body).into_owned(),
+    })
+}
+
+impl Server {
+    pub fn start(routes: &[(&str, u16, &str)]) -> Server {
+        let routes: Vec<(String, u16, String)> = routes
+            .iter()
+            .map(|(p, s, b)| (p.to_string(), *s, b.to_string()))
+            .collect();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let requests = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = requests.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let Some(req) = read_request(&mut stream) else {
+                    continue;
+                };
+                let (status, body) = routes
+                    .iter()
+                    .find(|(p, _, _)| *p == req.path)
+                    .map(|(_, s, b)| (*s, b.clone()))
+                    .unwrap_or((404, "not found".into()));
+                seen.lock().unwrap().push(req);
+                let reason = match status {
+                    200 => "OK",
+                    302 => "Found",
+                    404 => "Not Found",
+                    _ => "Status",
+                };
+                let location = if status == 302 {
+                    "Location: /auth/login\r\n"
+                } else {
+                    ""
+                };
+                let resp = format!(
+                    "HTTP/1.1 {status} {reason}\r\n{location}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(resp.as_bytes());
+            }
+        });
+        Server { port, requests }
+    }
+    pub fn url(&self) -> String {
+        format!("http://127.0.0.1:{}", self.port)
+    }
+    pub fn requests(&self) -> Vec<Req> {
+        self.requests.lock().unwrap().clone()
     }
 }

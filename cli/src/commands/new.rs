@@ -36,7 +36,7 @@ pub fn day_file(t: &Target) -> String {
     format!("{}/src/bin/{}.rs", t.crate_name(), t.day2())
 }
 
-pub fn cmd_new(root: &Path, t: &Target, _cfg: &Config) -> Result<()> {
+pub fn cmd_new(root: &Path, t: &Target, cfg: &Config) -> Result<()> {
     let file = day_file(t);
     if root.join(&file).exists() {
         bail!("{file} exists; not overwritten");
@@ -49,5 +49,5 @@ pub fn cmd_new(root: &Path, t: &Target, _cfg: &Config) -> Result<()> {
         .replace("DAY_PLACEHOLDER", &t.day2());
     write_new(&root.join(&file), text.as_bytes())?;
     println!("created {file}");
-    Ok(())
+    super::input::download_input(root, t, cfg)
 }
