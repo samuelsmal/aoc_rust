@@ -1,5 +1,8 @@
 //! Example and answers from the HTML of a puzzle page.
 
+use regex::Regex;
+use std::sync::LazyLock;
+
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Extracted {
     pub example1: Option<String>,
@@ -8,11 +11,17 @@ pub struct Extracted {
     pub answer2: Option<String>,
 }
 
-use regex::Regex;
+static TAGS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]*>").unwrap());
+static ARTICLE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"(?s)<article class="day-desc">(.*?)</article>"#).unwrap());
+static BLOCK: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)<pre><code>(.*?)</code></pre>").unwrap());
+static PRE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<pre>.*?</pre>").unwrap());
+static CODE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"</?code>").unwrap());
+static EM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<em>([^<\s]+)</em>").unwrap());
 
 fn text(s: &str) -> String {
-    let tags = Regex::new(r"<[^>]*>").unwrap();
-    tags.replace_all(s, "")
+    TAGS.replace_all(s, "")
         .replace("&lt;", "<")
         .replace("&gt;", ">")
         .replace("&quot;", "\"")
@@ -26,17 +35,12 @@ fn text(s: &str) -> String {
 /// and `<em><code>3</code></em>` match). A part 2 block that is the start of the part 1
 /// example is an excerpt, not a new example.
 pub fn extract(html: &str) -> Extracted {
-    let article = Regex::new(r#"(?s)<article class="day-desc">(.*?)</article>"#).unwrap();
-    let block = Regex::new(r"(?s)<pre><code>(.*?)</code></pre>").unwrap();
-    let pre = Regex::new(r"(?s)<pre>.*?</pre>").unwrap();
-    let code = Regex::new(r"</?code>").unwrap();
-    let em = Regex::new(r"<em>([^<\s]+)</em>").unwrap();
     let mut parts = [(None, None), (None, None)];
-    for (i, cap) in article.captures_iter(html).take(2).enumerate() {
+    for (i, cap) in ARTICLE.captures_iter(html).take(2).enumerate() {
         let a = &cap[1];
-        parts[i].0 = block.captures(a).map(|c| text(&c[1]));
-        let prose = code.replace_all(&pre.replace_all(a, ""), "").into_owned();
-        parts[i].1 = em.captures_iter(&prose).last().map(|c| text(&c[1]));
+        parts[i].0 = BLOCK.captures(a).map(|c| text(&c[1]));
+        let prose = CODE.replace_all(&PRE.replace_all(a, ""), "").into_owned();
+        parts[i].1 = EM.captures_iter(&prose).last().map(|c| text(&c[1]));
     }
     let [(example1, answer1), (example2, answer2)] = parts;
     let example2 = example2.filter(|e2| {

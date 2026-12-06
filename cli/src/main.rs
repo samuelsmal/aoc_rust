@@ -6,6 +6,7 @@ mod commands;
 mod config;
 mod http;
 mod page;
+mod verdict;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -55,6 +56,18 @@ fn run() -> anyhow::Result<ExitCode> {
         args::Command::Run { debug, log } => {
             let code = commands::run::cmd_run(&target, debug, log)?;
             return Ok(ExitCode::from(u8::try_from(code).unwrap_or(1)));
+        }
+        args::Command::Submit {
+            ref part,
+            ref answer,
+        } => {
+            let ok =
+                commands::submit::cmd_submit(&root, &target, &config, part, answer.as_deref())?;
+            return Ok(if ok {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            });
         }
         ref other => anyhow::bail!("{} is not implemented yet", command_name(other)),
     }

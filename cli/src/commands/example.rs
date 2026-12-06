@@ -51,7 +51,6 @@ pub fn download_example(root: &Path, t: &Target, cfg: &Config) -> Result<()> {
 }
 
 pub fn cmd_example(root: &Path, t: &Target, cfg: &Config) -> Result<()> {
-    cfg.require_session()?;
     if let Err(e) = download_example(root, t, cfg) {
         bail!("{e:#}; run cargo aoc example to retry");
     }

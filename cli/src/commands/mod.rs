@@ -2,6 +2,7 @@ pub mod example;
 pub mod input;
 pub mod new;
 pub mod run;
+pub mod submit;
 
 use anyhow::{Result, bail};
 use std::io::Write;

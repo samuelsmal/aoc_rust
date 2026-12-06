@@ -191,3 +191,128 @@ fn example_end_to_end() {
     assert_eq!(o.status, 1, "{}", o.stdout);
     assert!(o.stderr.contains("got 2, expected 12"), "{}", o.stderr);
 }
+
+const RIGHT: &str = include_str!("../../tests/fixtures/right.html");
+const COOKIE: &str = "sekret-cookie-4711";
+
+const FIXED_DAY: &str = r#"fn main() {
+    y2098::start_day("01");
+    println!("=== Part 1 ===");
+    println!("Result = 7");
+    println!("\n=== Part 2 ===");
+    println!("Result = 8");
+}
+"#;
+
+const PART2_PANICS_DAY: &str = r#"fn main() {
+    y2098::start_day("01");
+    println!("=== Part 1 ===");
+    println!("Result = 7");
+    println!("\n=== Part 2 ===");
+    panic!("part 2 example check");
+}
+"#;
+
+const NO_RESULT_DAY: &str = r#"fn main() {
+    y2098::start_day("01");
+    println!("=== Part 1 ===");
+    println!("Result = 7");
+}
+"#;
+
+impl Scratch {
+    fn submit(&self, srv: &common::Server, stdin: &str, part: &str) -> Out {
+        let o = self
+            .aoc()
+            .server(srv)
+            .env("AOC_SESSION", COOKIE)
+            .stdin(stdin)
+            .args(&["submit", "-y", "2098", "-d", "1", part])
+            .run();
+        assert!(!o.stdout.contains(COOKIE), "{}", o.stdout);
+        assert!(!o.stderr.contains(COOKIE), "{}", o.stderr);
+        o
+    }
+}
+
+fn answer_server() -> common::Server {
+    common::Server::start(&[("/2098/day/1/answer", 200, RIGHT)])
+}
+
+#[test]
+fn submit_from_run() {
+    let s = Scratch::new();
+    s.new_day();
+    s.write("y2098/src/bin/01.rs", FIXED_DAY);
+    let srv = answer_server();
+    let o = s.submit(&srv, "y\n", "2");
+    assert_eq!(o.status, 0, "{}", o.stderr);
+    assert!(
+        o.stdout.contains("Submit 8 for 2098 day 1 part 2?"),
+        "{}",
+        o.stdout
+    );
+    // The run's own output goes to stderr.
+    assert!(!o.stdout.contains("Result = "), "{}", o.stdout);
+    assert!(o.stderr.contains("Result = 7"), "{}", o.stderr);
+    let reqs = srv.requests();
+    assert_eq!(reqs.len(), 1);
+    assert!(reqs[0].body.contains("answer=8"), "{}", reqs[0].body);
+    assert_eq!(s.file("y2098/input/01.solution2.txt"), "8\n");
+}
+
+#[test]
+fn submit_run_panics() {
+    let s = Scratch::new();
+    s.new_day();
+    s.write(
+        "y2098/src/bin/01.rs",
+        &PART2_PANICS_DAY.replace("println!(\"Result = 7\");", ""),
+    );
+    let srv = answer_server();
+    let o = s.submit(&srv, "y\n", "1");
+    assert_eq!(o.status, 1);
+    assert!(o.stderr.contains("run failed"), "{}", o.stderr);
+    assert!(srv.requests().is_empty());
+}
+
+#[test]
+fn submit_part1_when_part2_fails() {
+    let s = Scratch::new();
+    s.new_day();
+    s.write("y2098/src/bin/01.rs", PART2_PANICS_DAY);
+    let srv = answer_server();
+    let o = s.submit(&srv, "y\n", "1");
+    assert_eq!(o.status, 0, "{}", o.stderr);
+    assert!(
+        o.stdout.contains("Submit 7 for 2098 day 1 part 1?"),
+        "{}",
+        o.stdout
+    );
+    assert!(o.stderr.contains("run failed after part 1"), "{}", o.stderr);
+    assert!(srv.requests()[0].body.contains("answer=7"));
+}
+
+#[test]
+fn submit_part2_when_part2_fails() {
+    let s = Scratch::new();
+    s.new_day();
+    s.write("y2098/src/bin/01.rs", PART2_PANICS_DAY);
+    let srv = answer_server();
+    let o = s.submit(&srv, "y\n", "2");
+    assert_eq!(o.status, 1);
+    assert!(o.stderr.contains("run failed"), "{}", o.stderr);
+    assert!(srv.requests().is_empty());
+}
+
+#[test]
+fn submit_no_result_line() {
+    let s = Scratch::new();
+    s.new_day();
+    s.write("y2098/src/bin/01.rs", NO_RESULT_DAY);
+    let srv = answer_server();
+    let o = s.submit(&srv, "y\n", "2");
+    assert_eq!(o.status, 1);
+    assert!(o.stderr.contains("no result for part 2"), "{}", o.stderr);
+    assert!(srv.requests().is_empty());
+}

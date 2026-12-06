@@ -138,11 +138,12 @@ fn example_failure_reports_cause_and_retry() {
     let o = s
         .aoc()
         .server(&srv)
-        .env("AOC_SESSION", "c")
+        .env("AOC_SESSION", "sekret-cookie-4711")
         .args(&EX_ARGS)
         .run();
     assert_eq!(o.status, 1);
     assert!(o.stderr.contains("HTTP status 404"), "{}", o.stderr);
     assert!(o.stderr.contains("cargo aoc example"), "{}", o.stderr);
-    assert!(!o.stderr.contains("\nc"), "{}", o.stderr);
+    assert!(!o.stdout.contains("sekret-cookie-4711"), "{}", o.stdout);
+    assert!(!o.stderr.contains("sekret-cookie-4711"), "{}", o.stderr);
 }

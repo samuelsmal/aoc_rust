@@ -70,8 +70,6 @@ impl Client {
         Self::finish(self.agent.get(&url).header("Cookie", &self.cookie).call())
     }
 
-    // Used by `submit` (Task 5).
-    #[allow(dead_code)]
     /// POST a form to `path`; the body as text, only for a 2xx answer.
     pub fn post_form(&self, path: &str, form: &[(&str, &str)]) -> Result<String, HttpError> {
         let url = format!("{}{path}", self.base);
