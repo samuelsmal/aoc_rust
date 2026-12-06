@@ -19,7 +19,8 @@ export PATH="$ROOT/tests/fake_curl:$PATH"
 export FAKE_CURL_LOG="$TMP/curl.log"
 export AOC_ENV_FILE=/dev/null
 export AOC_TODAY=2026-12-01
-unset AOC_SESSION AOC_USER_AGENT FAKE_CURL_BODY FAKE_CURL_EXIT
+unset AOC_SESSION AOC_USER_AGENT AOC_LEADERBOARDS FAKE_CURL_BODY FAKE_CURL_EXIT
+export AOC_CACHE_DIR="$TMP/cache"
 
 FAILED=0
 OUT="$TMP/out"
@@ -28,7 +29,8 @@ ERR="$TMP/err"
 reset() {
     rm -rf "$ROOT/y2099"
     : > "$FAKE_CURL_LOG"
-    unset AOC_SESSION AOC_USER_AGENT FAKE_CURL_BODY FAKE_CURL_EXIT
+    unset AOC_SESSION AOC_USER_AGENT AOC_LEADERBOARDS FAKE_CURL_BODY FAKE_CURL_EXIT
+    export AOC_CACHE_DIR="$TMP/cache"
     export AOC_TODAY=2026-12-01
 }
 
@@ -488,6 +490,121 @@ test_example_end_to_end() {
     page page_one_part.html; run new -y 2099 -d 1
     run run -y 2099 -d 1    # the template counts 2 example lines, the answer file says 12
     status_is 1 && has "$ERR" "got 2, expected 12"
+}
+
+# ---------- leaderboard ----------
+
+board() {
+    FAKE_CURL_BODY="$(cat "$FIX/leaderboard.json")"
+    export AOC_SESSION=testcookie FAKE_CURL_BODY
+    export AOC_CACHE_DIR="$TMP/cache" AOC_LEADERBOARDS=3001400
+    rm -rf "$TMP/cache"
+}
+curl_calls() { grep -c 'leaderboard/private/view' "$FAKE_CURL_LOG"; }
+# line_of FILE TEXT: number of the first line of FILE that has TEXT
+line_of() { grep -nF -- "$2" "$1" | head -1 | cut -d: -f1; }
+
+test_leaderboard_ranking() {
+    board; run leaderboard -y 2099
+    status_is 0 && has "$FAKE_CURL_LOG" "https://adventofcode.com/2099/leaderboard/private/view/3001400.json" &&
+    has "$OUT" "Bőb Smith" && has "$OUT" "(anonymous user #333)" || return 1
+    [ "$(line_of "$OUT" "Bőb Smith")" -lt "$(line_of "$OUT" "Alice")" ] &&
+    [ "$(line_of "$OUT" "Alice")" -lt "$(line_of "$OUT" "anonymous")" ] || fail "wrong order: $(cat "$OUT")"
+}
+
+test_leaderboard_day_times_utc_and_local() {
+    board; TZ=Asia/Kolkata run leaderboard -y 2099 -d 1
+    status_is 0 && has "$OUT" "Day 1" && has "$OUT" "2026-12-01T05:12:03Z" &&
+    has "$OUT" "2026-12-01T10:42:03+05:30" && has "$OUT" "2026-12-01T11:00:00+05:30" || return 1
+    # Bob has part 2 first, so he is first in the day table too.
+    local day_line; day_line="$(line_of "$OUT" "Day 1")"
+    tail -n "+$day_line" "$OUT" > "$TMP/day"
+    [ "$(line_of "$TMP/day" "Bőb Smith")" -lt "$(line_of "$TMP/day" "Alice")" ] || fail "day order: $(cat "$TMP/day")"
+    hasnt "$TMP/day" "anonymous"
+}
+
+test_leaderboard_default_day_is_today() {
+    board; export AOC_TODAY=2099-12-02; run leaderboard
+    status_is 0 && has "$OUT" "Day 2" && has "$OUT" "2026-12-02T05:40:00Z" && hasnt "$OUT" "Day 1"
+}
+
+test_leaderboard_all_days() {
+    board; run leaderboard --all -y 2099
+    status_is 0 && has "$OUT" "Day 1" && has "$OUT" "Day 2"
+}
+
+test_leaderboard_out_of_season_default_day() {
+    board; export AOC_TODAY=2099-12-28; run leaderboard
+    status_is 0 && has "$OUT" "Alice" && hasnt "$OUT" "Day "
+}
+
+test_leaderboard_bad_day_given() {
+    board; run leaderboard -y 2099 -d 30
+    status_is 1 && has "$ERR" "day 30 is not in 1-25"
+}
+
+test_leaderboard_uses_cache() {
+    board; run leaderboard -y 2099; run leaderboard -y 2099
+    status_is 0 && has "$OUT" "Alice" && [ "$(curl_calls)" -eq 1 ] || fail "curl calls: $(curl_calls)"
+}
+
+test_leaderboard_stale_cache_downloads() {
+    board; run leaderboard -y 2099
+    touch -t 202001010000 "$TMP/cache/leaderboard/2099-3001400.json"
+    run leaderboard -y 2099
+    status_is 0 && [ "$(curl_calls)" -eq 2 ] || fail "curl calls: $(curl_calls)"
+}
+
+test_leaderboard_failure_keeps_old_cache() {
+    board; run leaderboard -y 2099
+    touch -t 202001010000 "$TMP/cache/leaderboard/2099-3001400.json"
+    export FAKE_CURL_BODY='<html>log in</html>'
+    run leaderboard -y 2099
+    status_is 0 && has "$OUT" "Alice" && has "$ERR" "old copy" &&
+    [ ! -e "$TMP/cache/leaderboard/2099-3001400.json.part" ]
+}
+
+test_leaderboard_invalid_response() {
+    board; export FAKE_CURL_BODY='<html>log in</html>'
+    run leaderboard -y 2099
+    status_is 1 && has "$ERR" "3001400" && [ -z "$(ls -A "$TMP/cache/leaderboard")" ]
+}
+
+test_leaderboard_download_failure() {
+    board; export FAKE_CURL_EXIT=22
+    run leaderboard -y 2099
+    status_is 1 && has "$ERR" "3001400" && [ -z "$(ls -A "$TMP/cache/leaderboard")" ]
+}
+
+test_leaderboard_no_id() {
+    board; unset AOC_LEADERBOARDS; run leaderboard -y 2099
+    status_is 1 && has "$ERR" "AOC_LEADERBOARDS" && curl_not_called
+}
+
+test_leaderboard_id_argument_and_list() {
+    board; export AOC_LEADERBOARDS="11, 22"; run leaderboard -y 2099
+    status_is 0 && has "$FAKE_CURL_LOG" "view/11.json" && has "$FAKE_CURL_LOG" "view/22.json" || return 1
+    : > "$FAKE_CURL_LOG"; run leaderboard 33 -y 2099
+    status_is 0 && has "$FAKE_CURL_LOG" "view/33.json" && hasnt "$FAKE_CURL_LOG" "view/11.json"
+}
+
+test_leaderboard_bad_argument() {
+    board; run leaderboard abc -y 2099
+    status_is 1 && has "$ERR" "leaderboard takes" && curl_not_called
+}
+
+test_leaderboard_missing_session() {
+    board; unset AOC_SESSION; run leaderboard -y 2099
+    status_is 1 && has "$ERR" "AOC_SESSION" && curl_not_called
+}
+
+test_leaderboard_cookie_not_in_arguments() {
+    board; run leaderboard -y 2099
+    status_is 0 && cookie_only_in_config
+}
+
+test_leaderboard_cache_ignored_by_git() {
+    git check-ignore -q .cache/leaderboard/2026-1.json || fail ".cache is not ignored"
 }
 
 # ---------- runner ----------

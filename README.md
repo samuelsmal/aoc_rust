@@ -14,6 +14,8 @@ y2025/          one crate per year
   input/DD.txt  puzzle input (not in git)
   input/DD.example.txt, DD.answer1.txt, DD.answer2.txt, DD.example2.txt
                 example and expected example answers (not in git)
+  input/DD.solution1.txt, DD.solution2.txt
+                accepted answers for the input (not in git)
 ```
 
 A day file uses the year crate, which re-exports `aoc_common`:
@@ -30,6 +32,8 @@ use y2026::grid::Grid;
 3. Put it in `.env` as `AOC_SESSION=...`.
 4. Optional: set `AOC_USER_AGENT` to a value with your contact info. Advent of Code asks
    automated tools to identify themselves.
+5. Optional: set `AOC_LEADERBOARDS` to the IDs of your private leaderboards, separated by
+   spaces or commas. The ID is the number in the URL of the leaderboard page.
 
 ## The `aoc` script
 
@@ -42,6 +46,7 @@ All commands use today's year and day. Use `-y YEAR` and `-d DAY` to change them
 | `./aoc example` | Download the example and the expected answers from the puzzle page. Keeps existing files. Run it again after part 1 to get the part 2 answer. |
 | `./aoc run [--debug] [--log]` | Run the day in release mode (debug mode with `--debug`). With `--log`, print the `log::debug!` lines of the day to stderr. |
 | `./aoc submit PART [ANSWER]` | Submit an answer after a `y/N` prompt. Without `ANSWER`, the script runs the day and uses the `Result = ` line of that part. |
+| `./aoc leaderboard [--all] [ID...]` | Print the ranking of each private leaderboard (`AOC_LEADERBOARDS`, or the IDs you give). Then print when each member completed each part of the day, in UTC and in local time (ISO 8601). `--all` prints all days. |
 
 Examples:
 
@@ -51,7 +56,12 @@ Examples:
 ./aoc submit 1            # run it, submit the part 1 result
 ./aoc run -y 2025 -d 7    # run an older day
 ./aoc submit 2 1234 -d 3  # submit 1234 for part 2 of day 3
+./aoc leaderboard         # ranking and today's part times
+./aoc leaderboard -d 3    # ranking and the part times of day 3
 ```
+
+Advent of Code asks tools to download a private leaderboard at most once in 15 minutes.
+The script keeps each download in `.cache/leaderboard/` and uses that copy for 15 minutes.
 
 The template counts lines. Replace `part1` and `part2`. Before each part runs on the
 input, the template runs it on `DD.example.txt` (part 2: `DD.example2.txt` if it exists)
@@ -59,6 +69,13 @@ and compares the result with `DD.answer1.txt` or `DD.answer2.txt`. If they are n
 the program stops. The script guesses the example and the answers from the puzzle page,
 so check them: edit a file in `input/` if a guess is wrong. Without an answer file, the
 template prints the example result and continues.
+
+After each part prints its `Result = ` line, the template compares the result with
+`DD.solution1.txt` or `DD.solution2.txt`. These files hold the accepted answers, so a
+change that breaks a solved day stops the program with an error. Without a solution file,
+the template prints `Solution = none` and continues. The script does not write these
+files: after a right answer, write the file yourself, for example
+`echo 1234 > y2026/input/07.solution1.txt`.
 
 ## Development
 

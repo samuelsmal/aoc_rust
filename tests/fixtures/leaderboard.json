@@ -1,0 +1,9 @@
+{"event":"2099","owner_id":111,"day1_ts":1796101200,"num_days":12,"members":{
+"111":{"id":111,"name":"Alice","local_score":10,"stars":3,"last_star_ts":1796188029,
+ "completion_day_level":{"1":{"1":{"get_star_ts":1796101923,"star_index":1},"2":{"get_star_ts":1796103000,"star_index":2}},
+                         "2":{"1":{"get_star_ts":1796188029,"star_index":3}}}},
+"222":{"id":222,"name":"Bőb Smith","local_score":12,"stars":4,"last_star_ts":1796190000,
+ "completion_day_level":{"1":{"1":{"get_star_ts":1796102000,"star_index":4},"2":{"get_star_ts":1796102500,"star_index":5}},
+                         "2":{"1":{"get_star_ts":1796189000,"star_index":6},"2":{"get_star_ts":1796190000,"star_index":7}}}},
+"333":{"id":333,"name":null,"local_score":0,"stars":0,"last_star_ts":0,"completion_day_level":{}}
+}}

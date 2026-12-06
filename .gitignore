@@ -3,6 +3,7 @@
 y*/input/*.txt
 y*/input/*.part
 .idea
+.cache/
 
 # Coding agent tools: plans, specs, settings, instructions
 docs/superpowers/

@@ -19,13 +19,19 @@ Commands:
                         --log prints the day's log::debug! lines (RUST_LOG=debug).
   submit PART [ANSWER]  Submit an answer. Without ANSWER, run the day and use
                         the "Result = " line of that part.
+  leaderboard [--all] [ID...]
+                        Print the ranking of each private leaderboard, then the
+                        times of each part of the day (UTC and local time).
+                        --all prints the times of all days. Without ID, use
+                        AOC_LEADERBOARDS. A download is kept for 15 minutes.
 
 Options (any position):
   -y YEAR   Default: the current year.
   -d DAY    Default: the current day. Must be 1-25.
 
-Configuration (.env): AOC_SESSION (required for input and submit),
-AOC_USER_AGENT (optional).
+Configuration (.env): AOC_SESSION (required for input, submit and leaderboard),
+AOC_USER_AGENT (optional), AOC_LEADERBOARDS (private leaderboard IDs, separated
+by spaces or commas).
 EOF
 }
 
@@ -42,11 +48,12 @@ parse_args() {
     DAY="${today##*-}"
     COMMAND=""
     ARGS=()
+    local day_given=""
     while [ $# -gt 0 ]; do
         case "$1" in
             -h|--help) usage; exit 0 ;;
             -y) [ $# -ge 2 ] || die "-y needs a value"; YEAR="$2"; shift ;;
-            -d) [ $# -ge 2 ] || die "-d needs a value"; DAY="$2"; shift ;;
+            -d) [ $# -ge 2 ] || die "-d needs a value"; DAY="$2"; day_given=1; shift ;;
             *)
                 if [ -z "$COMMAND" ]; then COMMAND="$1"; else ARGS+=("$1"); fi
                 ;;
@@ -58,7 +65,12 @@ parse_args() {
     [[ "$DAY" =~ ^[0-9]{1,2}$ ]] || die "day '$DAY' is not a number"
     DAY_NUM=$((10#$DAY))
     if [ "$DAY_NUM" -lt 1 ] || [ "$DAY_NUM" -gt 25 ]; then
-        die "day $DAY_NUM is not in 1-25; use -d DAY"
+        # Out of season, the leaderboard has no "today": it prints the ranking only.
+        if [ "$COMMAND" = leaderboard ] && [ -z "$day_given" ]; then
+            DAY_NUM=0
+        else
+            die "day $DAY_NUM is not in 1-25; use -d DAY"
+        fi
     fi
     DAY="$(printf '%02d' "$DAY_NUM")"
     CRATE="y$YEAR"
@@ -331,6 +343,174 @@ cmd_submit() {
     print_verdict "$response"
 }
 
+# Advent of Code asks for at most one private leaderboard download in 15 minutes.
+LEADERBOARD_MAX_AGE_MIN=15
+
+# valid_leaderboard FILE: exit status 0 if FILE is leaderboard JSON (a login page is not)
+valid_leaderboard() {
+    perl -MJSON::PP -e '
+        open(my $fh, "<:raw", $ARGV[0]) or exit 1;
+        my $data = eval { JSON::PP->new->utf8->decode(do { local $/; <$fh> }) };
+        exit(ref $data eq "HASH" && ref $data->{members} eq "HASH" ? 0 : 1);
+    ' "$1"
+}
+
+# fetch_leaderboard ID: sets LEADERBOARD_FILE to a copy of the leaderboard JSON that is
+# at most LEADERBOARD_MAX_AGE_MIN minutes old. Downloads only if the copy is older.
+# If the download fails and an old copy exists, uses the old copy.
+fetch_leaderboard() {
+    local id="$1" dir part
+    dir="${AOC_CACHE_DIR:-$ROOT/.cache}/leaderboard"
+    LEADERBOARD_FILE="$dir/$YEAR-$id.json"
+    part="$LEADERBOARD_FILE.part"
+    if [ -f "$LEADERBOARD_FILE" ] &&
+        [ -n "$(find "$LEADERBOARD_FILE" -mmin "-$LEADERBOARD_MAX_AGE_MIN")" ]; then
+        return 0
+    fi
+    require_session
+    mkdir -p "$dir"
+    # $part is local, so the trap must expand it now.
+    # shellcheck disable=SC2064
+    trap "rm -f '$part'; exit 130" INT TERM
+    if aoc_curl -o "$part" "https://adventofcode.com/$YEAR/leaderboard/private/view/$id.json" &&
+        valid_leaderboard "$part"; then
+        mv "$part" "$LEADERBOARD_FILE"
+        trap - INT TERM
+        return 0
+    fi
+    rm -f "$part"
+    trap - INT TERM
+    local why="download failed for leaderboard $id ($YEAR): no access, or session expired?"
+    if [ -f "$LEADERBOARD_FILE" ]; then
+        echo "aoc: $why; printing the old copy" >&2
+        return 0
+    fi
+    die "$why"
+}
+
+# print_leaderboard FILE ID DAY ALL: print the ranking, then the part times of DAY
+# (0: no day) or, if ALL is 1, of each day with stars.
+print_leaderboard() {
+    perl -e "$(cat <<'PERL'
+use strict;
+use warnings;
+use JSON::PP;
+use POSIX qw(strftime);
+binmode(STDOUT, ':encoding(UTF-8)');
+my ($file, $id, $day, $all) = @ARGV;
+open(my $fh, '<:raw', $file) or die "$file: $!";
+my $data = JSON::PP->new->utf8->decode(do { local $/; <$fh> });
+my @members = values %{ $data->{members} };
+
+sub utc {
+    my $t = shift;
+    return '-' unless $t;
+    return strftime('%Y-%m-%dT%H:%M:%SZ', gmtime $t);
+}
+sub local_time {
+    my $t = shift;
+    return '-' unless $t;
+    my $s = strftime('%Y-%m-%dT%H:%M:%S%z', localtime $t);
+    $s =~ s/([+-]\d\d)(\d\d)$/$1:$2/;    # ISO 8601 offset: +01:00, not +0100
+    return $s;
+}
+sub name {
+    my $m = shift;
+    return defined $m->{name} && length $m->{name} ? $m->{name} : "(anonymous user #$m->{id})";
+}
+# table ALIGN, HEADER, ROWS...: ALIGN has one letter per column, l (left) or r (right)
+sub table {
+    my ($align, @rows) = @_;
+    my @width;
+    for my $row (@rows) {
+        for my $i (0 .. $#$row) {
+            my $len = length $row->[$i];
+            $width[$i] = $len if !defined $width[$i] || $len > $width[$i];
+        }
+    }
+    splice(@rows, 1, 0, [ map { '-' x $_ } @width ]);
+    for my $row (@rows) {
+        my @cells = map {
+            substr($align, $_, 1) eq 'r'
+                ? sprintf('%*s', $width[$_], $row->[$_])
+                : sprintf('%-*s', $width[$_], $row->[$_])
+        } 0 .. $#$row;
+        (my $line = join('  ', @cells)) =~ s/\s+$//;
+        print "$line\n";
+    }
+}
+
+my $fetched = (stat $file)[9];
+print "Leaderboard $id, $data->{event} (downloaded ", utc($fetched), ' = ', local_time($fetched), ")\n\n";
+
+# Same order as the Advent of Code page: score, then the earlier last star.
+my @ranked = sort {
+    $b->{local_score} <=> $a->{local_score}
+        || ($a->{last_star_ts} || 9e18) <=> ($b->{last_star_ts} || 9e18)
+        || name($a) cmp name($b)
+} @members;
+my $rank = 0;
+table('rlrrll', [ '#', 'Name', 'Score', 'Stars', 'Last star (UTC)', 'Last star (local)' ],
+    map {
+        [ ++$rank . ')', name($_), $_->{local_score}, $_->{stars},
+          utc($_->{last_star_ts}), local_time($_->{last_star_ts}) ]
+    } @ranked);
+
+my @days;
+if ($all) {
+    my %seen = map { %{ $_->{completion_day_level} || {} } } @members;
+    @days = sort { $a <=> $b } keys %seen;
+} elsif ($day) {
+    @days = ($day);
+}
+for my $d (@days) {
+    print "\nDay $d\n";
+    my $ts = sub { my ($m, $part) = @_; $m->{completion_day_level}{$d}{$part}{get_star_ts} };
+    my @solvers = grep { $ts->($_, 1) } @members;
+    unless (@solvers) {
+        print "no stars yet\n";
+        next;
+    }
+    # Part 2 done first, then part 1 done first.
+    @solvers = sort {
+        ($ts->($a, 2) || 9e18) <=> ($ts->($b, 2) || 9e18)
+            || $ts->($a, 1) <=> $ts->($b, 1)
+    } @solvers;
+    my $n = 0;
+    table('rlllll',
+        [ '#', 'Name', 'Part 1 (UTC)', 'Part 1 (local)', 'Part 2 (UTC)', 'Part 2 (local)' ],
+        map {
+            [ ++$n . ')', name($_), utc($ts->($_, 1)), local_time($ts->($_, 1)),
+              utc($ts->($_, 2)), local_time($ts->($_, 2)) ]
+        } @solvers);
+}
+PERL
+)" "$@"
+}
+
+cmd_leaderboard() {
+    local all=0 ids=() arg id first=1
+    for arg in ${ARGS[@]+"${ARGS[@]}"}; do
+        case "$arg" in
+            --all) all=1 ;;
+            ""|*[!0-9]*) die "leaderboard takes only --all and leaderboard IDs (numbers)" ;;
+            *) ids+=("$arg") ;;
+        esac
+    done
+    if [ ${#ids[@]} -eq 0 ]; then
+        read -r -a ids <<< "${AOC_LEADERBOARDS//,/ }"
+    fi
+    [ ${#ids[@]} -gt 0 ] ||
+        die "no leaderboard: set AOC_LEADERBOARDS in .env, or run ./aoc leaderboard ID"
+    for id in "${ids[@]}"; do
+        [[ "$id" =~ ^[0-9]+$ ]] || die "leaderboard ID '$id' in AOC_LEADERBOARDS is not a number"
+        fetch_leaderboard "$id"
+        [ -n "$first" ] || echo
+        first=""
+        print_leaderboard "$LEADERBOARD_FILE" "$id" "$DAY_NUM" "$all"
+    done
+}
+
 main() {
     parse_args "$@"
     load_env
@@ -340,6 +520,7 @@ main() {
         example) cmd_example ;;
         run) cmd_run ;;
         submit) cmd_submit ;;
+        leaderboard) cmd_leaderboard ;;
         *) usage >&2; die "unknown command '$COMMAND'" ;;
     esac
 }
