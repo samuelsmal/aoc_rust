@@ -18,7 +18,8 @@ Commands:
   run [--debug] [--log] Run the day (release build; debug build with --debug).
                         --log prints the day's log::debug! lines (RUST_LOG=debug).
   submit PART [ANSWER]  Submit an answer. Without ANSWER, run the day and use
-                        the "Result = " line of that part.
+                        the "Result = " line of that part. After a right answer,
+                        write it to input/DD.solutionPART.txt (an existing file is kept).
   leaderboard [--all] [ID...]
                         Print the ranking of each private leaderboard, then the
                         times of each part of the day (UTC and local time).
@@ -340,7 +341,34 @@ cmd_submit() {
     esac
     response="$(aoc_curl --data-urlencode "level=$part" --data-urlencode "answer=$answer" \
         "https://adventofcode.com/$YEAR/day/$DAY_NUM/answer")" || die "submit request failed"
-    print_verdict "$response"
+    local verdict status=0
+    verdict="$(print_verdict "$response")" || status=$?
+    printf '%s\n' "$verdict"
+    # "already solved" does not say if this answer is the accepted one, so only a right answer is saved.
+    if [ "$verdict" = "right answer" ]; then
+        save_solution "$part" "$answer"
+    fi
+    return "$status"
+}
+
+# save_solution PART ANSWER: write the accepted answer to input/DD.solutionPART.txt.
+# An existing file is kept; a different answer in it gets a warning.
+save_solution() {
+    local part="$1" answer="$2" file old
+    file="$CRATE/input/$DAY.solution$part.txt"
+    if [ -e "$file" ]; then
+        old="$(cat "$file")"
+        if [ "$old" = "$answer" ]; then
+            echo "kept ${file##*/}"
+        else
+            echo "aoc: kept ${file##*/} with '$old', not the accepted '$answer'; check it" >&2
+        fi
+        return 0
+    fi
+    if ! { mkdir -p "$CRATE/input" && printf '%s\n' "$answer" > "$file"; }; then
+        die "cannot write $file"
+    fi
+    echo "wrote ${file##*/}: $answer"
 }
 
 # Advent of Code asks for at most one private leaderboard download in 15 minutes.

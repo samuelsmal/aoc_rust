@@ -45,7 +45,7 @@ All commands use today's year and day. Use `-y YEAR` and `-d DAY` to change them
 | `./aoc input` | Download the input to `yYEAR/input/DD.txt`, if the file does not exist. |
 | `./aoc example` | Download the example and the expected answers from the puzzle page. Keeps existing files. Run it again after part 1 to get the part 2 answer. |
 | `./aoc run [--debug] [--log]` | Run the day in release mode (debug mode with `--debug`). With `--log`, print the `log::debug!` lines of the day to stderr. |
-| `./aoc submit PART [ANSWER]` | Submit an answer after a `y/N` prompt. Without `ANSWER`, the script runs the day and uses the `Result = ` line of that part. |
+| `./aoc submit PART [ANSWER]` | Submit an answer after a `y/N` prompt. Without `ANSWER`, the script runs the day and uses the `Result = ` line of that part. After a right answer, it writes the answer to `DD.solution1.txt` or `DD.solution2.txt`, and keeps a file that exists. |
 | `./aoc leaderboard [--all] [ID...]` | Print the ranking of each private leaderboard (`AOC_LEADERBOARDS`, or the IDs you give). Then print when each member completed each part of the day, in UTC and in local time (ISO 8601). `--all` prints all days. |
 
 Examples:
@@ -73,9 +73,9 @@ template prints the example result and continues.
 After each part prints its `Result = ` line, the template compares the result with
 `DD.solution1.txt` or `DD.solution2.txt`. These files hold the accepted answers, so a
 change that breaks a solved day stops the program with an error. Without a solution file,
-the template prints `Solution = none` and continues. The script does not write these
-files: after a right answer, write the file yourself, for example
-`echo 1234 > y2026/input/07.solution1.txt`.
+the template prints `Solution = none` and continues. `./aoc submit` writes
+a solution file after a right answer. It does not write one for "already solved", because
+that response does not show if the answer is correct.
 
 ## Development
 

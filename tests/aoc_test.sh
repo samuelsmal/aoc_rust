@@ -205,6 +205,30 @@ test_submit_right() {
     has "$FAKE_CURL_LOG" "session=testcookie"
 }
 
+test_submit_right_writes_solution() {
+    submit_with right.html
+    status_is 0 && has "$OUT" "wrote 01.solution1.txt: 42" &&
+    { [ "$(cat y2099/input/01.solution1.txt)" = 42 ] || fail "wrong solution file: $(cat y2099/input/01.solution1.txt 2>&1)"; }
+}
+
+test_submit_right_keeps_solution() {
+    make_day
+    echo 7 > y2099/input/01.solution1.txt
+    submit_with right.html
+    status_is 0 && has "$ERR" "kept 01.solution1.txt with '7', not the accepted '42'" &&
+    { [ "$(cat y2099/input/01.solution1.txt)" = 7 ] || fail "solution file changed"; }
+}
+
+test_submit_wrong_writes_no_solution() {
+    submit_with wrong_low.html
+    status_is 1 && { [ ! -e y2099/input/01.solution1.txt ] || fail "solution file written"; }
+}
+
+test_submit_already_writes_no_solution() {
+    submit_with already.html
+    status_is 0 && { [ ! -e y2099/input/01.solution1.txt ] || fail "solution file written"; }
+}
+
 test_submit_wrong_low() {
     submit_with wrong_low.html
     status_is 1 && has "$OUT" "wrong answer (too low)"
