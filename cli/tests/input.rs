@@ -49,6 +49,7 @@ fn input_failure_leaves_no_file() {
         .run();
     assert_eq!(o.status, 1);
     assert!(o.stderr.contains(FAIL), "{}", o.stderr);
+    assert!(o.stderr.contains("HTTP status 500"), "{}", o.stderr);
     assert!(!s.exists("y2099/input/01.txt"));
     assert!(!s.exists("y2099/input/01.txt.part"));
 }

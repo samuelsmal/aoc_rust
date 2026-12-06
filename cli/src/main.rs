@@ -5,6 +5,7 @@ mod commands;
 #[allow(dead_code)]
 mod config;
 mod http;
+mod page;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -50,6 +51,7 @@ fn run() -> anyhow::Result<ExitCode> {
     match parsed.command {
         args::Command::New => commands::new::cmd_new(&root, &target, &config)?,
         args::Command::Input => commands::input::download_input(&root, &target, &config)?,
+        args::Command::Example => commands::example::cmd_example(&root, &target, &config)?,
         args::Command::Run { debug, log } => {
             let code = commands::run::cmd_run(&target, debug, log)?;
             return Ok(ExitCode::from(u8::try_from(code).unwrap_or(1)));

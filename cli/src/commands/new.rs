@@ -49,5 +49,9 @@ pub fn cmd_new(root: &Path, t: &Target, cfg: &Config) -> Result<()> {
         .replace("DAY_PLACEHOLDER", &t.day2());
     write_new(&root.join(&file), text.as_bytes())?;
     println!("created {file}");
-    super::input::download_input(root, t, cfg)
+    super::input::download_input(root, t, cfg)?;
+    if let Err(e) = super::example::download_example(root, t, cfg) {
+        eprintln!("aoc: example download failed ({e:#}); run cargo aoc example to retry");
+    }
+    Ok(())
 }

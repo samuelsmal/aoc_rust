@@ -168,3 +168,26 @@ fn template_mismatch_stops_before_input() {
     assert!(o.stderr.contains("got 3, expected 9"), "{}", o.stderr);
     assert!(!o.stdout.contains("Result ="));
 }
+
+#[test]
+fn example_end_to_end() {
+    let s = Scratch::new();
+    let srv = common::Server::start(&[
+        ("/2098/day/1/input", 200, "a\nb\nc\n"),
+        (
+            "/2098/day/1",
+            200,
+            include_str!("../../tests/fixtures/page_one_part.html"),
+        ),
+    ]);
+    let o = s
+        .aoc()
+        .server(&srv)
+        .env("AOC_SESSION", "c")
+        .args(&["new", "-y", "2098", "-d", "1"])
+        .run();
+    assert_eq!(o.status, 0, "{}", o.stderr);
+    let o = s.run(&[]);
+    assert_eq!(o.status, 1, "{}", o.stdout);
+    assert!(o.stderr.contains("got 2, expected 12"), "{}", o.stderr);
+}

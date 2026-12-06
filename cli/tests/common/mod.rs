@@ -43,7 +43,9 @@ impl Aoc {
         cmd.env("XDG_CONFIG_HOME", dirs.path().join("config"))
             .env("AOC_CACHE_DIR", dirs.path().join("cache"))
             .env("AOC_ENV_FILE", "/dev/null")
-            .env("AOC_TODAY", "2026-12-01");
+            .env("AOC_TODAY", "2026-12-01")
+            // A dead local port: a test that forgets `.server()` never reaches the internet.
+            .env("AOC_BASE_URL", "http://127.0.0.1:9");
         Aoc {
             cmd,
             stdin: None,
@@ -203,6 +205,8 @@ impl Server {
         std::thread::spawn(move || {
             for stream in listener.incoming() {
                 let Ok(mut stream) = stream else { continue };
+                // A stuck client must not hang the server thread.
+                let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
                 let Some(req) = read_request(&mut stream) else {
                     continue;
                 };
