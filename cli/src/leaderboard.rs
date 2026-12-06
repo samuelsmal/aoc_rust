@@ -5,19 +5,35 @@ use jiff::tz::TimeZone;
 use serde::Deserialize;
 use std::collections::{BTreeSet, HashMap};
 
+/// A missing field is the default (`#[serde(default)]`); so is a null one.
+fn or_default<'de, D, T>(d: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de> + Default,
+{
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
+}
+
 #[derive(Deserialize)]
 pub struct Board {
+    #[serde(default, deserialize_with = "or_default")]
     pub event: String,
     pub members: HashMap<String, Member>,
 }
 
 #[derive(Deserialize)]
 pub struct Member {
+    #[serde(default, deserialize_with = "or_default")]
     pub id: u64,
+    #[serde(default)]
     pub name: Option<String>,
+    #[serde(default, deserialize_with = "or_default")]
     pub local_score: u64,
+    #[serde(default, deserialize_with = "or_default")]
     pub stars: u64,
+    #[serde(default, deserialize_with = "or_default")]
     pub last_star_ts: i64,
+    #[serde(default, deserialize_with = "or_default")]
     pub completion_day_level: HashMap<String, HashMap<String, Star>>,
 }
 
@@ -287,6 +303,72 @@ mod tests {
             assert_eq!(row[end], ' ', "row {row:?}");
             assert_ne!(row[end - 1], ' ', "row {row:?}");
         }
+    }
+
+    fn board(members: &str) -> Board {
+        parse(format!("{{\"members\":{members}}}").as_bytes()).unwrap()
+    }
+
+    fn member(id: u64, score: u64, last: i64) -> String {
+        format!(
+            "\"{id}\":{{\"id\":{id},\"name\":\"m{id}\",\"local_score\":{score},\"stars\":1,\"last_star_ts\":{last},\"completion_day_level\":{{}}}}"
+        )
+    }
+
+    fn render_utc(b: &Board, day: u8) -> String {
+        render(b, "1", 0, day, false, &TimeZone::UTC)
+    }
+
+    #[test]
+    fn lenient_member_without_optional_fields() {
+        let b = parse(br#"{"members":{"7":{"id":7},"8":{"name":null,"stars":null}}}"#).unwrap();
+        assert_eq!(b.event, "");
+        let s = render_utc(&b, 0);
+        assert!(s.contains("(anonymous user #7)"), "{s}");
+        assert!(s.contains("(anonymous user #0)"), "{s}");
+    }
+
+    #[test]
+    fn ties_order_by_earlier_last_star() {
+        let b = board(&format!(
+            "{{{},{}}}",
+            member(1, 5, 2000),
+            member(2, 5, 1000)
+        ));
+        let s = render_utc(&b, 0);
+        assert!(pos(&s, "m2") < pos(&s, "m1"), "{s}");
+    }
+
+    #[test]
+    fn last_star_zero_sorts_after_real_time() {
+        let b = board(&format!(
+            "{{{},{}}}",
+            member(1, 5, 0),
+            member(2, 5, 9_999_999_999)
+        ));
+        let s = render_utc(&b, 0);
+        assert!(pos(&s, "m2") < pos(&s, "m1"), "{s}");
+    }
+
+    #[test]
+    fn day_without_part_2_sorts_after_part_2() {
+        let day = |id: u64, p1: i64, p2: Option<i64>| {
+            let part2 = p2
+                .map(|t| format!(",\"2\":{{\"get_star_ts\":{t}}}"))
+                .unwrap_or_default();
+            format!(
+                "\"{id}\":{{\"id\":{id},\"name\":\"m{id}\",\"completion_day_level\":{{\"1\":{{\"1\":{{\"get_star_ts\":{p1}}}{part2}}}}}}}"
+            )
+        };
+        // m1 solved part 1 first but has no part 2; m2 has part 2.
+        let b = board(&format!(
+            "{{{},{}}}",
+            day(1, 100, None),
+            day(2, 200, Some(300))
+        ));
+        let s = render_utc(&b, 1);
+        let table = &s[pos(&s, "Day 1")..];
+        assert!(pos(table, "m2") < pos(table, "m1"), "{s}");
     }
 
     #[test]

@@ -60,6 +60,10 @@ impl Aoc {
         self.cmd.env(k, v);
         self
     }
+    pub fn env_remove(mut self, k: &str) -> Aoc {
+        self.cmd.env_remove(k);
+        self
+    }
     pub fn server(self, s: &Server) -> Aoc {
         self.env("AOC_BASE_URL", s.url())
     }

@@ -1,5 +1,6 @@
 pub mod example;
 pub mod input;
+pub mod leaderboard;
 pub mod new;
 pub mod run;
 pub mod submit;

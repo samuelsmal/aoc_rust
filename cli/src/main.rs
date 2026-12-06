@@ -1,11 +1,7 @@
-// Not every item is used until the commands are added.
-#[allow(dead_code)]
 mod args;
 mod commands;
-#[allow(dead_code)]
 mod config;
 mod http;
-#[allow(dead_code)]
 mod leaderboard;
 mod page;
 mod verdict;
@@ -71,20 +67,11 @@ fn run() -> anyhow::Result<ExitCode> {
                 ExitCode::FAILURE
             });
         }
-        ref other => anyhow::bail!("{} is not implemented yet", command_name(other)),
+        args::Command::Leaderboard { all, ref ids } => {
+            commands::leaderboard::cmd_leaderboard(&root, &target, &config, all, ids.clone())?
+        }
     }
     Ok(ExitCode::SUCCESS)
-}
-
-fn command_name(c: &args::Command) -> &'static str {
-    match c {
-        args::Command::New => "new",
-        args::Command::Input => "input",
-        args::Command::Example => "example",
-        args::Command::Run { .. } => "run",
-        args::Command::Submit { .. } => "submit",
-        args::Command::Leaderboard { .. } => "leaderboard",
-    }
 }
 
 fn main() -> ExitCode {
