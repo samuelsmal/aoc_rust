@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-# Fake date for tests: prints $FAKE_DATE_NY when TZ is US Eastern, else $FAKE_DATE_LOCAL.
-if [ "${TZ:-}" = "America/New_York" ]; then echo "$FAKE_DATE_NY"; else echo "$FAKE_DATE_LOCAL"; fi

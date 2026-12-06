@@ -3,6 +3,8 @@ use common::{Sandbox, Server};
 
 const ONE: &str = include_str!("../../tests/fixtures/page_one_part.html");
 const TWO: &str = include_str!("../../tests/fixtures/page_two_parts.html");
+const NEW_EXAMPLE: &str = include_str!("../../tests/fixtures/page_new_example.html");
+const EXCERPT: &str = include_str!("../../tests/fixtures/page_part2_excerpt.html");
 const NEW_ARGS: [&str; 5] = ["new", "-y", "2099", "-d", "1"];
 const EX_ARGS: [&str; 5] = ["example", "-y", "2099", "-d", "1"];
 
@@ -146,4 +148,34 @@ fn example_failure_reports_cause_and_retry() {
     assert!(o.stderr.contains("cargo aoc example"), "{}", o.stderr);
     assert!(!o.stdout.contains("sekret-cookie-4711"), "{}", o.stdout);
     assert!(!o.stderr.contains("sekret-cookie-4711"), "{}", o.stderr);
+}
+
+#[test]
+fn example_separate_part2_example() {
+    let s = Sandbox::new();
+    let srv = routes(200, NEW_EXAMPLE);
+    let o = s
+        .aoc()
+        .server(&srv)
+        .env("AOC_SESSION", "c")
+        .args(&NEW_ARGS)
+        .run();
+    assert_eq!(o.status, 0, "{}", o.stderr);
+    assert_eq!(s.file("y2099/input/01.example2.txt"), "5\n6\n");
+    assert_eq!(s.file("y2099/input/01.answer2.txt"), "56\n");
+}
+
+#[test]
+fn example_part2_excerpt_is_not_example2() {
+    let s = Sandbox::new();
+    let srv = routes(200, EXCERPT);
+    let o = s
+        .aoc()
+        .server(&srv)
+        .env("AOC_SESSION", "c")
+        .args(&NEW_ARGS)
+        .run();
+    assert_eq!(o.status, 0, "{}", o.stderr);
+    assert!(!s.exists("y2099/input/01.example2.txt"));
+    assert_eq!(s.file("y2099/input/01.answer2.txt"), "78\n");
 }

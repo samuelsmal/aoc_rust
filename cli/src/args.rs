@@ -220,6 +220,13 @@ mod tests {
         assert_eq!((x.year, x.day2().as_str()), (2026, "06"));
     }
     #[test]
+    fn today_us_eastern_is_a_date() {
+        let d = today_us_eastern();
+        let parts: Vec<&str> = d.split('-').collect();
+        assert_eq!(parts.iter().map(|p| p.len()).collect::<Vec<_>>(), [4, 2, 2]);
+        assert!(parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_digit())));
+    }
+    #[test]
     fn leading_zero_day() {
         assert_eq!(
             t(Some("2099"), Some("09"), "2026-12-01", Command::New)
