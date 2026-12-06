@@ -4,7 +4,9 @@ pub mod line2d;
 pub mod point2d;
 pub mod point3d;
 pub mod polygon;
+pub mod solution;
 pub use example::{ExampleCheck, check_example};
+pub use solution::{SolutionCheck, check_solution};
 
 /// Starts the logger. It writes to stderr and is silent unless `RUST_LOG` is set,
 /// for example `RUST_LOG=debug` (what `./aoc run --log` does).

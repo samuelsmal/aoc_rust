@@ -40,6 +40,7 @@ fn main() -> Result<()> {
     let input_file = BufReader::new(File::open(INPUT_FILE)?);
     let result = time_snippet!(part1(input_file)?);
     println!("Result = {}", result);
+    check_solution(INPUT_DIR, DAY, 1, &result)?;
     //endregion
 
     //region Part 2
@@ -66,6 +67,7 @@ fn main() -> Result<()> {
     let input_file = BufReader::new(File::open(INPUT_FILE)?);
     let result = time_snippet!(part2(input_file)?);
     println!("Result = {}", result);
+    check_solution(INPUT_DIR, DAY, 2, &result)?;
     //endregion
 
     Ok(())
