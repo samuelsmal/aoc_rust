@@ -1,0 +1,2 @@
+[alias]
+aoc = "run -q --release -p aoc --"

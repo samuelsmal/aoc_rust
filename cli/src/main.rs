@@ -1,0 +1,68 @@
+// Not every item is used until the commands are added.
+#[allow(dead_code)]
+mod args;
+#[allow(dead_code)]
+mod config;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+/// The repository root: `AOC_ROOT`, else the parent of the crate directory.
+fn root() -> PathBuf {
+    match std::env::var_os("AOC_ROOT") {
+        Some(r) if !r.is_empty() => PathBuf::from(r),
+        _ => PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("the crate directory has a parent")
+            .to_path_buf(),
+    }
+}
+
+fn run() -> anyhow::Result<()> {
+    let parsed = match args::parse_from(std::env::args_os().skip(1)) {
+        Ok(p) => p,
+        Err(exit) => {
+            if exit.stdout {
+                print!("{}", exit.text);
+            } else {
+                eprint!("{}", exit.text);
+            }
+            std::process::exit(exit.code);
+        }
+    };
+    let root = root();
+    std::env::set_current_dir(&root)?;
+    let today = match std::env::var("AOC_TODAY") {
+        Ok(t) if !t.is_empty() => t,
+        _ => args::today_us_eastern(),
+    };
+    let _target = args::resolve_target(
+        parsed.year.as_deref(),
+        parsed.day.as_deref(),
+        &today,
+        &parsed.command,
+    )?;
+    let _config = config::Config::load(&root)?;
+    anyhow::bail!("{} is not implemented yet", command_name(&parsed.command))
+}
+
+fn command_name(c: &args::Command) -> &'static str {
+    match c {
+        args::Command::New => "new",
+        args::Command::Input => "input",
+        args::Command::Example => "example",
+        args::Command::Run { .. } => "run",
+        args::Command::Submit { .. } => "submit",
+        args::Command::Leaderboard { .. } => "leaderboard",
+    }
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("aoc: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
