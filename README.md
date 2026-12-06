@@ -58,7 +58,8 @@ The helper reads the settings in this order, and the first match wins:
 The alias `cargo aoc` (see `.cargo/config.toml`) runs the crate `cli/`. It works from any
 folder in the repository. All commands use today's year and day (in US Eastern time, when
 the puzzle opens). Use `-y YEAR` and `-d DAY` to change them. They work in any position.
-`cargo aoc -h` prints the usage.
+`cargo aoc -h` prints the usage. The first `cargo aoc` after a clean build compiles the TLS
+library and can take a minute without output.
 
 | Command | What it does |
 | --- | --- |

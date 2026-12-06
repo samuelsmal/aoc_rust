@@ -10,7 +10,6 @@ static LOCK: Mutex<()> = Mutex::new(());
 struct Scratch {
     root: PathBuf,
     lock_bak: Vec<u8>,
-    manifest_bak: Vec<u8>,
     _guard: MutexGuard<'static, ()>,
 }
 
@@ -20,7 +19,6 @@ impl Scratch {
         let root = repo_root();
         let s = Scratch {
             lock_bak: std::fs::read(root.join("Cargo.lock")).unwrap(),
-            manifest_bak: std::fs::read(root.join("Cargo.toml")).unwrap(),
             root,
             _guard: guard,
         };
@@ -58,8 +56,10 @@ impl Scratch {
 impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(self.root.join("y2098"));
-        let _ = std::fs::write(self.root.join("Cargo.lock"), &self.lock_bak);
-        let _ = std::fs::write(self.root.join("Cargo.toml"), &self.manifest_bak);
+        let lock = self.root.join("Cargo.lock");
+        if std::fs::read(&lock).ok().as_deref() != Some(&self.lock_bak[..]) {
+            let _ = std::fs::write(lock, &self.lock_bak);
+        }
     }
 }
 

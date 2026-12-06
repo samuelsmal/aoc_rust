@@ -136,3 +136,18 @@ fn run_bad_flag() {
     assert_eq!(o.status, 1);
     assert!(o.stderr.contains("run takes only --debug and --log"));
 }
+
+#[test]
+fn error_shows_the_cause() {
+    let s = Sandbox::new();
+    std::fs::remove_file(s.path().join("y2025/Cargo.toml")).unwrap();
+    let o = s
+        .aoc()
+        .args(&["new", "-y", "2099", "-d", "1"])
+        .env("AOC_SESSION", "sekrit-cookie")
+        .run();
+    assert_eq!(o.status, 1);
+    assert!(o.stderr.contains("cannot read"), "{}", o.stderr);
+    assert!(o.stderr.contains("No such file"), "{}", o.stderr);
+    assert!(!o.stderr.contains("sekrit-cookie"));
+}

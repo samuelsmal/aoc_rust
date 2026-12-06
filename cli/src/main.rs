@@ -78,7 +78,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("aoc: {e}");
+            eprintln!("aoc: {e:#}");
             ExitCode::FAILURE
         }
     }

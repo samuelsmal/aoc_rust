@@ -37,6 +37,14 @@ impl Aoc {
             "AOC_BASE_URL",
             "AOC_ROOT",
             "RUST_LOG",
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "NO_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+            "no_proxy",
         ] {
             cmd.env_remove(k);
         }

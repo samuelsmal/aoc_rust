@@ -56,7 +56,11 @@ pub enum Command {
 }
 
 #[derive(Parser, Debug)]
-#[command(disable_help_flag = true, disable_help_subcommand = true)]
+#[command(
+    bin_name = "cargo aoc",
+    disable_help_flag = true,
+    disable_help_subcommand = true
+)]
 struct Cli {
     #[arg(short = 'y', global = true)]
     year: Option<String>,
