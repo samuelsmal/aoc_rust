@@ -54,14 +54,41 @@ pub fn save_solution(root: &Path, t: &Target, part: &str, answer: &str) -> Resul
     Ok(())
 }
 
-/// Submit an answer. Returns false for a verdict that is not ok (exit status 1).
+/// The next part to submit: 1, or 2 if `DD.solution1.txt` exists. An error if
+/// `DD.solution2.txt` also exists.
+fn next_part(root: &Path, t: &Target) -> Result<&'static str> {
+    let dir = root.join(t.crate_name()).join("input");
+    let solved = |part: u8| {
+        dir.join(format!("{}.solution{part}.txt", t.day2()))
+            .exists()
+    };
+    match (solved(1), solved(2)) {
+        (false, _) => Ok("1"),
+        (true, false) => Ok("2"),
+        (true, true) => bail!(
+            "both parts of {} day {} are solved (input/{}.solution1.txt and \
+             {}.solution2.txt exist); use cargo aoc submit PART ANSWER to submit again",
+            t.year,
+            t.day,
+            t.day2(),
+            t.day2()
+        ),
+    }
+}
+
+/// Submit an answer. Without `part`, submit the next part (see `next_part`). Returns
+/// false for a verdict that is not ok (exit status 1).
 pub fn cmd_submit(
     root: &Path,
     t: &Target,
     cfg: &Config,
-    part: &str,
+    part: Option<&str>,
     answer: Option<&str>,
 ) -> Result<bool> {
+    let part = match part {
+        Some(p) => p,
+        None => next_part(root, t)?,
+    };
     if part != "1" && part != "2" {
         bail!("part must be 1 or 2");
     }

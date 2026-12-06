@@ -206,3 +206,92 @@ fn submit_http_failure() {
     assert!(o.stderr.contains("submit request failed"), "{}", o.stderr);
     assert!(o.stderr.contains("HTTP status 404"), "{}", o.stderr);
 }
+
+fn submit_args(s: &Sandbox, srv: &Server, args: &[&str]) -> Out {
+    s.aoc()
+        .server(srv)
+        .env("AOC_SESSION", COOKIE)
+        .stdin("y\n")
+        .args(&["submit", "-y", "2099", "-d", "1"])
+        .args(args)
+        .run()
+}
+
+#[test]
+fn submit_without_part_is_part1() {
+    let s = Sandbox::new();
+    let srv = server("right");
+    let o = submit_args(&s, &srv, &["42"]);
+    assert_eq!(o.status, 0, "{}", o.stderr);
+    assert!(
+        o.stdout.contains("Submit 42 for 2099 day 1 part 1? [y/N] "),
+        "{}",
+        o.stdout
+    );
+    assert!(srv.requests()[0].body.contains("level=1"));
+    assert_eq!(s.file("y2099/input/01.solution1.txt"), "42\n");
+}
+
+#[test]
+fn submit_without_part_after_part1_is_part2() {
+    let s = Sandbox::new();
+    s.write("y2099/input/01.solution1.txt", "7\n");
+    let srv = server("right");
+    let o = submit_args(&s, &srv, &["42"]);
+    assert_eq!(o.status, 0, "{}", o.stderr);
+    assert!(
+        o.stdout.contains("Submit 42 for 2099 day 1 part 2? [y/N] "),
+        "{}",
+        o.stdout
+    );
+    assert!(srv.requests()[0].body.contains("level=2"));
+    assert_eq!(s.file("y2099/input/01.solution2.txt"), "42\n");
+}
+
+#[test]
+fn submit_without_part_when_both_solved() {
+    let s = Sandbox::new();
+    s.write("y2099/input/01.solution1.txt", "7\n");
+    s.write("y2099/input/01.solution2.txt", "8\n");
+    let srv = server("right");
+    let o = submit_args(&s, &srv, &["42"]);
+    assert_eq!(o.status, 1);
+    assert!(
+        o.stderr.contains("both parts of 2099 day 1 are solved"),
+        "{}",
+        o.stderr
+    );
+    assert!(srv.requests().is_empty());
+}
+
+#[test]
+fn submit_single_argument_is_the_answer() {
+    let s = Sandbox::new();
+    let srv = server("wrong_low");
+    submit_args(&s, &srv, &["2"]);
+    let body = srv.requests()[0].body.clone();
+    assert!(
+        body.contains("level=1") && body.contains("answer=2"),
+        "{body}"
+    );
+}
+
+#[test]
+fn submit_part_overrides_solution_files() {
+    let s = Sandbox::new();
+    s.write("y2099/input/01.solution1.txt", "7\n");
+    s.write("y2099/input/01.solution2.txt", "8\n");
+    let srv = server("already");
+    let o = submit_args(&s, &srv, &["1", "42"]);
+    assert_eq!(o.status, 0, "{}", o.stderr);
+    assert!(srv.requests()[0].body.contains("level=1"));
+}
+
+#[test]
+fn submit_too_many_arguments() {
+    let s = Sandbox::new();
+    let srv = server("right");
+    let o = submit_args(&s, &srv, &["1", "42", "x"]);
+    assert_eq!(o.status, 1);
+    assert!(srv.requests().is_empty());
+}

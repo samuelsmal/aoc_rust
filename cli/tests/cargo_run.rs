@@ -221,13 +221,18 @@ const NO_RESULT_DAY: &str = r#"fn main() {
 "#;
 
 impl Scratch {
+    /// Submit from a run. The part comes from the solution files: part 2 writes
+    /// `01.solution1.txt` first.
     fn submit(&self, srv: &common::Server, stdin: &str, part: &str) -> Out {
+        if part == "2" {
+            self.write("y2098/input/01.solution1.txt", "7\n");
+        }
         let o = self
             .aoc()
             .server(srv)
             .env("AOC_SESSION", COOKIE)
             .stdin(stdin)
-            .args(&["submit", "-y", "2098", "-d", "1", part])
+            .args(&["submit", "-y", "2098", "-d", "1"])
             .run();
         assert!(!o.stdout.contains(COOKIE), "{}", o.stdout);
         assert!(!o.stderr.contains(COOKIE), "{}", o.stderr);

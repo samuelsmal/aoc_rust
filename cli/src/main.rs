@@ -55,12 +55,13 @@ fn run() -> anyhow::Result<ExitCode> {
             let code = commands::run::cmd_run(&target, debug, log)?;
             return Ok(ExitCode::from(u8::try_from(code).unwrap_or(1)));
         }
-        args::Command::Submit {
-            ref part,
-            ref answer,
-        } => {
-            let ok =
-                commands::submit::cmd_submit(&root, &target, &config, part, answer.as_deref())?;
+        args::Command::Submit { ref args } => {
+            let (part, answer) = match args.as_slice() {
+                [] => (None, None),
+                [answer] => (None, Some(answer.as_str())),
+                [part, answer, ..] => (Some(part.as_str()), Some(answer.as_str())),
+            };
+            let ok = commands::submit::cmd_submit(&root, &target, &config, part, answer)?;
             return Ok(if ok {
                 ExitCode::SUCCESS
             } else {

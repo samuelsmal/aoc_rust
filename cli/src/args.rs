@@ -12,9 +12,13 @@ Commands:
                         to get the part 2 answer.
   run [--debug] [--log] Run the day (release build; debug build with --debug).
                         --log prints the day's log::debug! lines (RUST_LOG=debug).
-  submit PART [ANSWER]  Submit an answer. Without ANSWER, run the day and use
-                        the \"Result = \" line of that part. After a right answer,
-                        write it to input/DD.solutionPART.txt (an existing file is kept).
+  submit [[PART] ANSWER]
+                        Submit an answer. Without PART, submit part 1, or part 2 if
+                        input/DD.solution1.txt exists (stop if DD.solution2.txt also
+                        exists). One argument is always the ANSWER. Without ANSWER,
+                        run the day and use the \"Result = \" line of that part.
+                        After a right answer, write it to input/DD.solutionPART.txt
+                        (an existing file is kept).
   leaderboard [--all] [ID...]
                         Print the ranking of each private leaderboard, then the
                         times of each part of the day (UTC and local time).
@@ -43,10 +47,10 @@ pub enum Command {
         #[arg(long)]
         log: bool,
     },
+    /// `[[PART] ANSWER]`: one value is the answer, two are the part and the answer.
     Submit {
-        part: String,
-        #[arg(allow_hyphen_values = true)]
-        answer: Option<String>,
+        #[arg(num_args = 0..=2, allow_hyphen_values = true)]
+        args: Vec<String>,
     },
     Leaderboard {
         #[arg(long)]

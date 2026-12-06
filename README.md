@@ -67,7 +67,7 @@ library and can take a minute without output.
 | `cargo aoc input` | Download the input to `yYEAR/input/DD.txt`, if the file does not exist. |
 | `cargo aoc example` | Download the example and the expected answers from the puzzle page. Keeps existing files. Run it again after part 1 to get the part 2 answer. |
 | `cargo aoc run [--debug] [--log]` | Run the day in release mode (debug mode with `--debug`). With `--log`, print the `log::debug!` lines of the day to stderr. |
-| `cargo aoc submit PART [ANSWER]` | Submit an answer after a `y/N` prompt. Without `ANSWER`, the helper runs the day and uses the `Result = ` line of that part. After a right answer, it writes the answer to `DD.solution1.txt` or `DD.solution2.txt`, and keeps a file that exists. |
+| `cargo aoc submit [[PART] ANSWER]` | Submit an answer after a `y/N` prompt. Without `PART`, the helper submits part 1, or part 2 if `DD.solution1.txt` exists. If `DD.solution2.txt` also exists, it stops. One argument is always the `ANSWER`. Without `ANSWER`, the helper runs the day and uses the `Result = ` line of that part. After a right answer, it writes the answer to `DD.solution1.txt` or `DD.solution2.txt`, and keeps a file that exists. |
 | `cargo aoc leaderboard [--all] [ID...]` | Print the ranking of each private leaderboard (`AOC_LEADERBOARDS`, or the IDs you give). Then print when each member completed each part of the day, in UTC and in local time (ISO 8601). `--all` prints all days. |
 
 Examples:
@@ -75,8 +75,9 @@ Examples:
 ```sh
 cargo aoc new                 # start today's puzzle
 cargo aoc run                 # run it
-cargo aoc submit 1            # run it, submit the part 1 result
+cargo aoc submit              # run it, submit the result of the next part
 cargo aoc run -y 2025 -d 7    # run an older day
+cargo aoc submit 1234 -d 3    # submit 1234 for the next part of day 3
 cargo aoc submit 2 1234 -d 3  # submit 1234 for part 2 of day 3
 cargo aoc leaderboard         # ranking and today's part times
 cargo aoc leaderboard -d 3    # ranking and the part times of day 3
