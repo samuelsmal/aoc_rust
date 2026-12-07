@@ -4,6 +4,7 @@ pub mod line2d;
 pub mod point2d;
 pub mod point3d;
 pub mod polygon;
+pub mod rational;
 pub mod solution;
 pub use example::{ExampleCheck, check_example};
 pub use solution::{SolutionCheck, check_solution};
