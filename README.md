@@ -8,7 +8,8 @@ My Advent of Code solutions in Rust, all years in one Cargo workspace.
 Cargo.toml      workspace: common + every y* folder
 cli/            crate aoc: the helper behind `cargo aoc` (see below)
 template.rs     template for a new day
-common/         crate aoc_common: grid, point2d, point3d, polygon, line2d
+common/         crate aoc_common: grid, point2d, point3d, polygon, line2d,
+                linear (linear equations), rational (exact fractions)
 y2025/          one crate per year
   src/bin/DD.rs one binary per day
   input/DD.txt  puzzle input (not in git)
